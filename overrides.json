@@ -183,14 +183,20 @@
     "updatedAt": "2026-10-31T19:14:52.423Z"
   },
   "OY73DTN": {
-    "status_flags": [],
+    "status_flags": [
+      "Deposit Taken"
+    ],
     "category": "Stock",
     "prep_status": "Photos",
     "reserved_by": "",
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false,
-    "updatedAt": "2026-10-31T19:15:15.704Z"
+    "updatedAt": "2026-12-20T12:41:37.950Z",
+    "service_history": "",
+    "service_history_notes": "",
+    "special_offer": "",
+    "notes": []
   },
   "BC74PFZ": {
     "status_flags": [

@@ -737,5 +737,14 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T12:53:02.281Z"
+  },
+  "DE73GTF": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T15:33:10.765Z"
   }
 }

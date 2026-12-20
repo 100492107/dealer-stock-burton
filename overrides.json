@@ -1184,6 +1184,10 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false,
-    "updatedAt": "2026-12-20T16:44:31.351Z"
+    "updatedAt": "2026-12-20T16:44:39.935Z",
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "special_offer": "",
+    "notes": []
   }
 }

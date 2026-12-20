@@ -315,7 +315,12 @@
     "special_offer": "",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-12-20T12:33:41.220Z"
+    "updatedAt": "2026-12-20T15:39:21.208Z",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false
   },
   "FP76BYY": {
     "service_history": "",

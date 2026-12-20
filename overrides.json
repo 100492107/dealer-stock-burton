@@ -569,7 +569,12 @@
     "special_offer": "FREE 1 YEAR WARRANTY OFFER",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-12-20T12:43:47.856Z"
+    "updatedAt": "2026-12-20T15:35:20.473Z",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false
   },
   "WN23JWF": {
     "service_history": "Full Service History",

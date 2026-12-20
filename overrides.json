@@ -443,12 +443,17 @@
     "service_history": "",
     "service_history_notes": "",
     "status_flags": [
-      "Pre-Reg"
+      "Pre-Reg",
+      "Reserved"
     ],
     "special_offer": "",
     "category": "Pre-reg",
     "notes": [],
-    "updatedAt": "2026-12-20T12:40:11.502Z"
+    "updatedAt": "2026-12-20T15:40:51.044Z",
+    "prep_status": "",
+    "reserved_by": "",
+    "reserved_at": "20/12/2026",
+    "sold_by": ""
   },
   "FP76OXV": {
     "service_history": "",

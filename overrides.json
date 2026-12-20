@@ -755,7 +755,12 @@
     "special_offer": "",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-12-20T15:33:10.765Z"
+    "updatedAt": "2026-12-20T15:34:45.973Z",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false
   },
   "FL22TPX": {
     "status_flags": [],

@@ -878,5 +878,14 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "LC70EYW": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T15:37:11.325Z"
   }
 }

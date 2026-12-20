@@ -1044,5 +1044,15 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "FN26UEM": {
+    "status_flags": [],
+    "category": "Pre-reg",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:42:51.697Z"
   }
 }

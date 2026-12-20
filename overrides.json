@@ -964,5 +964,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:38:51.903Z"
+  },
+  "CK70FHM": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:38:57.260Z"
   }
 }

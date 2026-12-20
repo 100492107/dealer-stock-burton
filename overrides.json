@@ -84,7 +84,12 @@
     "special_offer": "",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-10-23T14:49:43.227Z"
+    "updatedAt": "2026-12-20T15:34:39.648Z",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false
   },
   "FG75LCC": {
     "service_history": "",

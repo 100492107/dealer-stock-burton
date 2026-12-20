@@ -332,5 +332,16 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:34:18.278Z"
+  },
+  "FD76EYM": {
+    "service_history": "",
+    "service_history_notes": "",
+    "status_flags": [
+      "Pre-Reg"
+    ],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:34:59.600Z"
   }
 }

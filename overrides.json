@@ -900,6 +900,11 @@
     "special_offer": "",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-12-20T15:37:28.676Z"
+    "updatedAt": "2026-12-20T15:37:37.794Z",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false
   }
 }

@@ -781,5 +781,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:34:22.987Z"
+  },
+  "FX72KXG": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:35:05.636Z"
   }
 }

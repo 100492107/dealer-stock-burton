@@ -920,5 +920,15 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false
+  },
+  "KR23XFS": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:38:02.747Z"
   }
 }

@@ -128,13 +128,11 @@
   "FN25PTO": {
     "service_history": "",
     "service_history_notes": "",
-    "status_flags": [
-      "On Loan"
-    ],
+    "status_flags": [],
     "special_offer": "",
-    "category": "Demonstrators",
+    "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-10-31T19:12:58.202Z"
+    "updatedAt": "2026-12-20T12:39:23.917Z"
   },
   "FG75LBF": {
     "service_history": "",

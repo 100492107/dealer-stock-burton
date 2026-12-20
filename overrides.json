@@ -598,5 +598,16 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:46:48.922Z"
+  },
+  "FP76GXV": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [
+      "Pre-Reg"
+    ],
+    "special_offer": "PCP OFFER",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:47:17.335Z"
   }
 }

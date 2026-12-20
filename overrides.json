@@ -568,5 +568,15 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:44:58.337Z"
+  },
+  "AU17POF": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Prep",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T12:45:23.732Z"
   }
 }

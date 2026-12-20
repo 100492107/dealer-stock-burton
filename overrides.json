@@ -1087,5 +1087,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:44:16.228Z"
+  },
+  "NA72KHR": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:44:40.738Z"
   }
 }

@@ -830,5 +830,14 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "GJ73TDO": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T15:36:26.115Z"
   }
 }

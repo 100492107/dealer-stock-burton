@@ -1097,5 +1097,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:44:47.110Z"
+  },
+  "BN70GGY": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Prep",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:45:00.135Z"
   }
 }

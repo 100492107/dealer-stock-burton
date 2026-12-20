@@ -1063,13 +1063,19 @@
     "notes": []
   },
   "FH75CWC": {
-    "status_flags": [],
+    "status_flags": [
+      "Workshop"
+    ],
     "category": "Demonstrators",
     "prep_status": "",
     "reserved_by": "",
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false,
-    "updatedAt": "2026-12-20T15:43:27.929Z"
+    "updatedAt": "2026-12-20T15:43:45.158Z",
+    "service_history": "",
+    "service_history_notes": "",
+    "special_offer": "",
+    "notes": []
   }
 }

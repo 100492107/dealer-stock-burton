@@ -310,5 +310,16 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:33:52.638Z"
+  },
+  "FP76BZO": {
+    "service_history": "",
+    "service_history_notes": "",
+    "status_flags": [
+      "Pre-Reg"
+    ],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:34:00.745Z"
   }
 }

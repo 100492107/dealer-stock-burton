@@ -954,5 +954,15 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "FM19NBJ": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:38:51.903Z"
   }
 }

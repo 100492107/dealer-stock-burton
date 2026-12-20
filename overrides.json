@@ -1014,5 +1014,14 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:39:12.305Z"
+  },
+  "FN73XFR": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T15:41:14.804Z"
   }
 }

@@ -648,12 +648,12 @@
       "SPOTiCAR"
     ],
     "category": "Stock",
-    "prep_status": "Display",
+    "prep_status": "Ready",
     "reserved_by": "",
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T12:48:03.044Z"
+    "updatedAt": "2026-12-20T15:44:21.628Z"
   },
   "AO75KRX": {
     "status_flags": [

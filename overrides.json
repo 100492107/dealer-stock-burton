@@ -627,11 +627,11 @@
       "SPOTiCAR"
     ],
     "category": "Stock",
-    "prep_status": "",
+    "prep_status": "Display",
     "reserved_by": "",
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T12:48:29.877Z"
+    "updatedAt": "2026-12-20T12:48:42.800Z"
   }
 }

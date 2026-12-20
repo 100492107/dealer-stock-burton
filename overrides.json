@@ -713,5 +713,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T12:52:00.020Z"
+  },
+  "EK23AUW": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T12:52:32.804Z"
   }
 }

@@ -1162,7 +1162,7 @@
   },
   "SO72VSK": {
     "status_flags": [
-      "SPOTiCAR"
+      "Special Offer"
     ],
     "category": "Stock",
     "prep_status": "Ready",
@@ -1170,6 +1170,10 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T16:43:21.295Z"
+    "updatedAt": "2026-12-20T16:43:40.123Z",
+    "service_history": "",
+    "service_history_notes": "",
+    "special_offer": "",
+    "notes": []
   }
 }

@@ -645,5 +645,15 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "HS23CTF": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Display",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T12:50:22.726Z"
   }
 }

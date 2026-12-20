@@ -655,5 +655,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T12:50:22.726Z"
+  },
+  "DL23PZH": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T12:50:47.151Z"
   }
 }

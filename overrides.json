@@ -974,5 +974,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:38:57.260Z"
+  },
+  "AE20YFO": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:39:02.485Z"
   }
 }

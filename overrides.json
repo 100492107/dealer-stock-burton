@@ -906,5 +906,14 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false
+  },
+  "MW21XYE": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T15:37:51.280Z"
   }
 }

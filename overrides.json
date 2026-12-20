@@ -394,5 +394,16 @@
     "category": "",
     "notes": [],
     "updatedAt": "2026-12-20T12:38:56.105Z"
+  },
+  "FD76EYP": {
+    "service_history": "",
+    "service_history_notes": "",
+    "status_flags": [
+      "Pre-Reg"
+    ],
+    "special_offer": "",
+    "category": "Pre-reg",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:39:53.266Z"
   }
 }

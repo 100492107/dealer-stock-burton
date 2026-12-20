@@ -1149,5 +1149,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T16:43:06.902Z"
+  },
+  "VK23ZRE": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T16:43:12.920Z"
   }
 }

@@ -609,5 +609,17 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:47:17.335Z"
+  },
+  "DC25VFN": {
+    "status_flags": [
+      "SPOTiCAR"
+    ],
+    "category": "Stock",
+    "prep_status": "Display",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": true,
+    "updatedAt": "2026-12-20T12:48:03.044Z"
   }
 }

@@ -703,5 +703,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T12:51:51.073Z"
+  },
+  "BV19TMY": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T12:52:00.020Z"
   }
 }

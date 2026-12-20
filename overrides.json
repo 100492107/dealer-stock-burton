@@ -1126,7 +1126,7 @@
   },
   "BJ72FBA": {
     "status_flags": [
-      "SPOTiCAR"
+      "Special Offer"
     ],
     "category": "Stock",
     "prep_status": "Ready",
@@ -1134,6 +1134,10 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T16:41:40.447Z"
+    "updatedAt": "2026-12-20T16:42:20.005Z",
+    "service_history": "",
+    "service_history_notes": "",
+    "special_offer": "",
+    "notes": []
   }
 }

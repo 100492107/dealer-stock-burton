@@ -559,5 +559,14 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:43:47.856Z"
+  },
+  "WN23JWF": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:44:58.337Z"
   }
 }

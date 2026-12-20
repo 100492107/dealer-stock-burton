@@ -275,7 +275,12 @@
     "special_offer": "",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-10-31T19:21:33.246Z"
+    "updatedAt": "2026-12-20T15:34:32.358Z",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false
   },
   "MX20XRY": {
     "status_flags": [],

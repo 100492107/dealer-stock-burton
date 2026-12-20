@@ -288,5 +288,16 @@
     "category": "Sold",
     "notes": [],
     "updatedAt": "2026-12-20T12:33:09.332Z"
+  },
+  "FP76GWM": {
+    "service_history": "",
+    "service_history_notes": "",
+    "status_flags": [
+      "Pre-Reg"
+    ],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:33:41.220Z"
   }
 }

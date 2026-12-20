@@ -279,5 +279,14 @@
     "sold_by": "",
     "sold_date": "2026-10-25",
     "updatedAt": "2026-11-08T12:01:18.374Z"
+  },
+  "DA18XCX": {
+    "service_history": "",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Sold",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:33:09.332Z"
   }
 }

@@ -1061,5 +1061,15 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "FH75CWC": {
+    "status_flags": [],
+    "category": "Demonstrators",
+    "prep_status": "",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:43:27.929Z"
   }
 }

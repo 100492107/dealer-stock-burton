@@ -548,5 +548,16 @@
     "category": "Pre-reg",
     "notes": [],
     "updatedAt": "2026-12-20T12:43:04.791Z"
+  },
+  "YE70HUH": {
+    "service_history": "",
+    "service_history_notes": "",
+    "status_flags": [
+      "Special Offer"
+    ],
+    "special_offer": "FREE 1 YEAR WARRANTY OFFER",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:43:47.856Z"
   }
 }

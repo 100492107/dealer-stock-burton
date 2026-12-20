@@ -806,5 +806,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:35:27.871Z"
+  },
+  "CF73GVR": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:35:36.912Z"
   }
 }

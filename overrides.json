@@ -587,5 +587,16 @@
     "category": "Stock",
     "notes": [],
     "updatedAt": "2026-12-20T12:45:55.406Z"
+  },
+  "FN76TPV": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [
+      "Pre-Reg"
+    ],
+    "special_offer": "PCP OFFER",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:46:48.922Z"
   }
 }

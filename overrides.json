@@ -217,11 +217,11 @@
     ],
     "category": "Stock",
     "prep_status": "",
-    "reserved_by": "JOE",
+    "reserved_by": "JOE SOLD",
     "reserved_at": "20/12/2026",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T12:49:18.144Z"
+    "updatedAt": "2026-12-20T12:49:41.759Z"
   },
   "FP26VPT": {
     "status_flags": [],

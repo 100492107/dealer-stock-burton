@@ -624,7 +624,7 @@
   },
   "AO75KRX": {
     "status_flags": [
-      "SPOTiCAR"
+      "Deposit Taken"
     ],
     "category": "Stock",
     "prep_status": "Display",
@@ -632,6 +632,10 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T12:48:42.800Z"
+    "updatedAt": "2026-12-20T12:48:49.132Z",
+    "service_history": "",
+    "service_history_notes": "",
+    "special_offer": "",
+    "notes": []
   }
 }

@@ -1159,5 +1159,17 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T16:43:12.920Z"
+  },
+  "SO72VSK": {
+    "status_flags": [
+      "SPOTiCAR"
+    ],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": true,
+    "updatedAt": "2026-12-20T16:43:21.295Z"
   }
 }

@@ -679,5 +679,14 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "FG71EGC": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:51:36.383Z"
   }
 }

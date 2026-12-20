@@ -1028,5 +1028,15 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false
+  },
+  "FP76ODX": {
+    "status_flags": [],
+    "category": "Pre-reg",
+    "prep_status": "",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:41:37.830Z"
   }
 }

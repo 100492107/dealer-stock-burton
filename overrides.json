@@ -994,5 +994,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:39:06.370Z"
+  },
+  "SH22UJJ": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:39:12.305Z"
   }
 }

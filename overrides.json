@@ -657,6 +657,7 @@
   },
   "AO75KRX": {
     "status_flags": [
+      "Special Offer",
       "Deposit Taken"
     ],
     "category": "Stock",
@@ -665,11 +666,16 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T16:15:30.417Z",
+    "updatedAt": "2026-12-20T16:15:46.058Z",
     "service_history": "",
     "service_history_notes": "",
     "special_offer": "£2000 FDA",
-    "notes": []
+    "notes": [
+      {
+        "date": "20/12/2026, 16:15:45",
+        "text": "£2000 FDA"
+      }
+    ]
   },
   "HS23CTF": {
     "status_flags": [],

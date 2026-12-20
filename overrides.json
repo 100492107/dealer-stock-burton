@@ -816,5 +816,15 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T15:35:36.912Z"
+  },
+  "OU70NJO": {
+    "status_flags": [],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T15:35:44.269Z"
   }
 }

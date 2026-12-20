@@ -658,8 +658,7 @@
   "AO75KRX": {
     "status_flags": [
       "Special Offer",
-      "Deposit Taken",
-      "SPOTiCAR"
+      "Deposit Taken"
     ],
     "category": "Stock",
     "prep_status": "Display",
@@ -667,7 +666,7 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T16:19:11.004Z",
+    "updatedAt": "2026-12-20T16:39:08.167Z",
     "service_history": "",
     "service_history_notes": "",
     "special_offer": "£2000 FDA",

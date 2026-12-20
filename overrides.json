@@ -892,5 +892,14 @@
     "reserved_at": "",
     "sold_by": "",
     "spoticar": false
+  },
+  "EA73FWH": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T15:37:28.676Z"
   }
 }

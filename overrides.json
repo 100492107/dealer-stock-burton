@@ -85,13 +85,11 @@
   "FG75LCC": {
     "service_history": "",
     "service_history_notes": "",
-    "status_flags": [
-      "Deposit Taken"
-    ],
+    "status_flags": [],
     "special_offer": "",
     "category": "Stock",
     "notes": [],
-    "updatedAt": "2026-10-28T11:53:25.303Z"
+    "updatedAt": "2026-12-20T12:38:00.960Z"
   },
   "AG21DZP": {
     "status_flags": [],

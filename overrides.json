@@ -1123,5 +1123,17 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T16:40:19.075Z"
+  },
+  "BJ72FBA": {
+    "status_flags": [
+      "SPOTiCAR"
+    ],
+    "category": "Stock",
+    "prep_status": "Ready",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": true,
+    "updatedAt": "2026-12-20T16:41:40.447Z"
   }
 }

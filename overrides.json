@@ -621,5 +621,17 @@
     "sold_by": "",
     "spoticar": true,
     "updatedAt": "2026-12-20T12:48:03.044Z"
+  },
+  "AO75KRX": {
+    "status_flags": [
+      "SPOTiCAR"
+    ],
+    "category": "Stock",
+    "prep_status": "",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": true,
+    "updatedAt": "2026-12-20T12:48:29.877Z"
   }
 }

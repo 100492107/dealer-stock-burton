@@ -727,5 +727,15 @@
     "service_history_notes": "",
     "special_offer": "",
     "notes": []
+  },
+  "97N014635": {
+    "status_flags": [],
+    "category": "New",
+    "prep_status": "Display",
+    "reserved_by": "",
+    "reserved_at": "",
+    "sold_by": "",
+    "spoticar": false,
+    "updatedAt": "2026-12-20T12:53:02.281Z"
   }
 }

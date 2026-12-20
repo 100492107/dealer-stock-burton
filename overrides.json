@@ -212,16 +212,16 @@
   },
   "EO73KNW": {
     "status_flags": [
-      "SPOTiCAR",
-      "Reserved"
+      "Reserved",
+      "SPOTiCAR"
     ],
     "category": "Stock",
     "prep_status": "",
-    "reserved_by": "",
+    "reserved_by": "JOE",
     "reserved_at": "20/12/2026",
     "sold_by": "",
     "spoticar": true,
-    "updatedAt": "2026-12-20T12:49:08.193Z"
+    "updatedAt": "2026-12-20T12:49:18.144Z"
   },
   "FP26VPT": {
     "status_flags": [],

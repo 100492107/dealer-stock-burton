@@ -578,5 +578,14 @@
     "sold_by": "",
     "spoticar": false,
     "updatedAt": "2026-12-20T12:45:38.252Z"
+  },
+  "NL69GYO": {
+    "service_history": "Full Service History",
+    "service_history_notes": "",
+    "status_flags": [],
+    "special_offer": "",
+    "category": "Stock",
+    "notes": [],
+    "updatedAt": "2026-12-20T12:45:55.406Z"
   }
 }

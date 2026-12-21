@@ -310,6 +310,9 @@ async function fetchLive() {
    Delivered for 7 days → removed from vehicles.json / sold_cars.json.
    A manager can remove a Sold/Delivered (or manually added) car at any time: overrides[reg].removed_at. */
 const LIFECYCLE_DAYS = 7;
+// Start date for the lifecycle: cars already overdue when this went live move to Delivered on this
+// date, so the 7 days before removal count from here rather than from their old sold date.
+const LIFECYCLE_START = '2026-12-21';
 const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 function addDays(iso, n) {
   const t = Date.parse(iso + 'T00:00:00Z');
@@ -320,7 +323,7 @@ function applyLifecycle(v, today) {
   if (v.category === 'Sold') {
     if (!isIsoDate(v.sold_date)) v.sold_date = today;
     const due = addDays(v.sold_date, LIFECYCLE_DAYS);
-    if (due && due <= today) { v.category = 'Delivered'; v.delivered_date = due; }
+    if (due && due <= today) { v.category = 'Delivered'; v.delivered_date = due < LIFECYCLE_START ? LIFECYCLE_START : due; }
   }
   if (v.category === 'Delivered') {
     // Delivered date unknown (marked before this was tracked): start the 7-day clock now.

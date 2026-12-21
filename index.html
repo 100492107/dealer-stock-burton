@@ -3446,6 +3446,7 @@ let autoRefreshTimer = null;
 /* —— Sold → Delivered → removed (same rules as the server sync) ——
    Sold 7 days → Delivered; Delivered 7 days → removed. Managers can remove Sold/Delivered cars. */
 const LIFECYCLE_DAYS = 7;
+const LIFECYCLE_START = '2026-12-21'; // must match api/sync-stock.js
 let removedRegistry = {};
 const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 function isoToday() { return new Date().toISOString().slice(0, 10); }
@@ -3469,7 +3470,11 @@ function applyLifecycle(overrides) {
     if (offSite && o.removed_at && (!v.last_seen || String(o.removed_at).slice(0, 10) >= v.last_seen)) { changed = true; continue; }
     if (v.category === 'Sold' && isIsoDate(v.sold_date)) {
       const due = addDaysIso(v.sold_date, LIFECYCLE_DAYS);
-      if (due && due <= today) { v.category = 'Delivered'; v.delivered_date = isIsoDate(v.delivered_date) ? v.delivered_date : due; changed = true; }
+      if (due && due <= today) {
+        v.category = 'Delivered';
+        v.delivered_date = isIsoDate(v.delivered_date) ? v.delivered_date : (due < LIFECYCLE_START ? LIFECYCLE_START : due);
+        changed = true;
+      }
     }
     if (v.category === 'Delivered' && isIsoDate(v.delivered_date)) {
       const gone = addDaysIso(v.delivered_date, LIFECYCLE_DAYS);

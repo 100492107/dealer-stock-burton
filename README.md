@@ -12,7 +12,8 @@ Shared stock list for **Pentagon Burton Upon Trent**, synced from the public web
 ## Sold → Delivered → removed
 - A car that leaves the website (or that a manager marks Sold) is **Sold**.
 - **7 days** after its sold date it moves to **Delivered** automatically.
-- **7 days** after that it is **removed** from the list completely. It stays in git history, and a registry in `removed.json` stops it reappearing.
+- **7 days** after that it is **removed** from the list completely.
+- Start-up: cars already sold for 7+ days when this went live moved to Delivered on **21 Dec 2026**, so they are removed on **28 Dec 2026** (`LIFECYCLE_START`). It stays in git history, and a registry in `removed.json` stops it reappearing.
 - Managers can mark a car Delivered early, and can **Remove** any Sold, Delivered or hand-added car straight away. Cars still on the Pentagon website can't be removed; they move to Sold by themselves when they come off.
 
 ## Adding cars by hand

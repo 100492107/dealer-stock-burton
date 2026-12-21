@@ -29,6 +29,27 @@ function cleanManualVehicle(mv) {
   if (!out.make || !out.model) throw { status: 400, message: 'Make and model are required' };
   return out;
 }
+// Manager changes to details that come from the Pentagon website. Each is stored with the
+// website's value at the time ("site"); the app shows the manager's value until the website changes.
+const SITE_EDIT_NUM = ['retail_price', 'mileage', 'model_year'];
+const SITE_EDIT_TEXT = ['derivative', 'fuel', 'transmission', 'colour'];
+function cleanSiteEdits(se) {
+  if (!se || typeof se !== 'object' || Array.isArray(se)) throw { status: 400, message: 'Invalid edits' };
+  const out = {};
+  for (const [k, e] of Object.entries(se)) {
+    const isNum = SITE_EDIT_NUM.includes(k), isText = SITE_EDIT_TEXT.includes(k), isDate = k === 'bring_into_stock_date';
+    if (!isNum && !isText && !isDate) continue;
+    if (e == null) { out[k] = null; continue; }            // back to the website's value
+    if (typeof e !== 'object') throw { status: 400, message: 'Invalid edit for ' + k };
+    let value;
+    if (isNum) { value = num(e.value); if (value == null || value < 0) throw { status: 400, message: 'Enter a valid number for ' + k }; }
+    else if (isDate) { if (!isIsoDate(e.value)) throw { status: 400, message: 'Enter a valid date' }; value = e.value; }
+    else value = str(e.value, k === 'derivative' ? 300 : MAX_SHORT);
+    const site = e.site == null ? null : (isNum ? num(e.site) : str(e.site, 300));
+    out[k] = { value, site };
+  }
+  return out;
+}
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 const strList = (v, max) => (Array.isArray(v) ? v : []).slice(0, MAX_LIST).map(x => str(x, max)).filter(Boolean);
 const cleanNotes = (v) => (Array.isArray(v) ? v : []).slice(0, MAX_NOTES)
@@ -52,7 +73,8 @@ function buildPatch(body, user) {
   if (body.reserved_by !== undefined) p.reserved_by = str(body.reserved_by, MAX_SHORT);
   if (body.reserved_at !== undefined) p.reserved_at = str(body.reserved_at, MAX_SHORT);
   if (body.sold_by !== undefined) p.sold_by = str(body.sold_by, MAX_SHORT);
-  if (body.sold_date !== undefined) p.sold_date = str(body.sold_date, MAX_SHORT);
+  if (body.sold_date !== undefined) p.sold_date = body.sold_date ? str(body.sold_date, MAX_SHORT) : undefined;
+  if (body.site_edits !== undefined) p.site_edits = cleanSiteEdits(body.site_edits);
   // Delivered date: a valid YYYY-MM-DD sets it, anything else clears it
   if (body.delivered_date !== undefined) p.delivered_date = isIsoDate(body.delivered_date) ? body.delivered_date : undefined;
   // Remove a car completely (Sold / Delivered / added by hand); removed:false undoes it
@@ -75,6 +97,12 @@ function applyPatch(prev, p) {
   const next = { ...prev };
   for (const [k, v] of Object.entries(p)) {
     if (k === 'add_note') continue;
+    if (k === 'site_edits') {
+      const merged = { ...(prev.site_edits || {}) };
+      for (const [f, e] of Object.entries(v)) { if (e === null) delete merged[f]; else merged[f] = e; }
+      if (Object.keys(merged).length) next.site_edits = merged; else delete next.site_edits;
+      continue;
+    }
     if (v === undefined || v === null) delete next[k];
     else next[k] = v;
   }

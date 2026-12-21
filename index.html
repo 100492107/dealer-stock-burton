@@ -643,6 +643,7 @@ body.list-view-mode .filters-bar .filter-toggle:first-child { /* photos still ok
 .pill-new { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 .pill-cat { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
 .pill-flag { background: var(--bg-soft); color: var(--muted); border: 1px solid var(--border); }
+.form-hint { font-size: 0.85rem; color: var(--muted, #64748b); margin: 0.25rem 0 0.75rem; }
 .vd-offer { color: var(--accent); font-weight: 600; font-size: 0.9rem; margin-bottom: 0.75rem; }
 .vd-metrics {
   display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.85rem 0 1rem;
@@ -1675,7 +1676,7 @@ body, button, input, select, textarea {
   <div class="page-header">
     <h1 id="pageTitle">Stock <span class="count" id="countLabel">(0)</span></h1>
     <div class="search-box">
-      <input type="search" id="searchInput" placeholder="Search reg, make, model, colour…" onkeydown="if(event.key==='Enter'){renderList()}">
+      <input type="search" id="searchInput" placeholder="Search reg, make, model, PEG…" onkeydown="if(event.key==='Enter'){renderList()}">
       <button type="button" class="btn btn-primary" onclick="renderList()">Search</button>
       <button type="button" class="btn-clear-search" id="clearSearchBtn" onclick="goHome()" style="display:none">✕ All stock</button>
       <button type="button" class="btn btn-secondary filters-toggle" id="filtersToggle" onclick="toggleFilters()" aria-expanded="false" aria-controls="filtersBar">Filters</button>
@@ -1794,7 +1795,7 @@ body, button, input, select, textarea {
             <div class="form-row two">
               <div><label>Category</label>
                 <select id="f_category">
-                  <option>Stock</option><option>Demonstrators</option><option>Pre-reg</option><option>Commercials</option>
+                  <option>Stock</option><option>New</option><option>Demonstrators</option><option>Pre-reg</option><option>Commercials</option>
                   <option>Arriving Soon</option><option>Sold</option><option>Delivered</option>
                 </select>
               </div>
@@ -1809,10 +1810,11 @@ body, button, input, select, textarea {
               </div>
             </div>
             <div class="form-row"><label>Service notes</label><input id="f_service_history_notes"></div>
-            <div class="form-row"><label>Special offer</label><input id="f_special_offer"></div>
+            <div class="form-row"><label>Offers &amp; benefits</label><input id="f_special_offer" placeholder="e.g. £500 FDA contribution, free home charger"></div>
             <div class="form-row"><label>Sales note</label><textarea id="f_new_note" rows="2"></textarea></div>
           </div>
         </div>
+        <p class="form-hint" id="formSiteHint" hidden>This car comes from the Pentagon website. Price, specification, mileage, year, gearbox, fuel, colour and stock date can be changed here. Your change shows to everyone until Pentagon changes that same detail, then the website's value is used again.</p>
         <fieldset>
           <legend>Status Flags</legend>
           <div class="check-grid" id="statusFlags"></div>
@@ -2601,15 +2603,7 @@ function renderList() {
     }
     return v.category === currentCat;
   });
-  if (q) {
-    list = list.filter(v =>
-      (v.registration||'').toLowerCase().includes(q) ||
-      (v.make||'').toLowerCase().includes(q) ||
-      (v.model||'').toLowerCase().includes(q) ||
-      (v.derivative||'').toLowerCase().includes(q) ||
-      (v.colour||'').toLowerCase().includes(q)
-    );
-  }
+  if (q) list = list.filter(v => matchesSearch(v, q));
   if (fuel) {
     list = list.filter(v => (v.fuel || '').toLowerCase().includes(fuel.toLowerCase()));
   }
@@ -2635,7 +2629,17 @@ function renderList() {
   document.getElementById('pageTitle').childNodes[0].textContent = currentCat + ' ';
   const area = document.getElementById('listArea');
   if (!list.length) {
-    area.innerHTML = '<div class="empty">No vehicles found.</div>';
+    let msg = 'No vehicles found.';
+    if (q && currentCat !== 'All') {
+      const elsewhere = vehicles.filter(v => matchesSearch(v, q));
+      if (elsewhere.length) {
+        const cats = {};
+        elsewhere.forEach(v => { const c = v.category || 'Stock'; cats[c] = (cats[c] || 0) + 1; });
+        const where = Object.entries(cats).map(([c, n]) => `${n} in ${escHtml(c)}`).join(', ');
+        msg = `No matches in ${escHtml(currentCat)} — found ${where}. <button type="button" class="btn btn-secondary" onclick="setCategory('All')">Show all</button>`;
+      }
+    }
+    area.innerHTML = '<div class="empty">' + msg + '</div>';
     try { updateDashStrip(); } catch (_) {}
     return;
   }
@@ -3004,6 +3008,15 @@ function openForm(v) {
     el.value = v && v[f] != null ? v[f] : (f === 'category' ? 'Stock' : '');
   });
   document.getElementById('f_new_note').value = '';
+  const fromSite = !!(v && v.source !== 'manual');
+  ['registration','make','model','doors','body_type','image_url'].forEach(f => {
+    const el = document.getElementById('f_' + f);
+    if (!el) return;
+    el.disabled = fromSite;
+    el.title = fromSite ? 'Comes from the Pentagon website' : '';
+  });
+  const hint = document.getElementById('formSiteHint');
+  if (hint) hint.hidden = !fromSite;
   const sf = document.getElementById('statusFlags');
   sf.innerHTML = FLAGS.map(f => {
     const checked = v && (v.status_flags||[]).includes(f) ? 'checked' : '';
@@ -3050,8 +3063,41 @@ function saveVehicle(e) {
   };
   const note = document.getElementById('f_new_note').value.trim();
   if (note) data.notes.unshift({ date: new Date().toLocaleString('en-GB'), text: note });
+  const fromSite = !!(existing && existing.source !== 'manual');
+  // Sold / Delivered from this form: record the date, as the status buttons do
+  const today = new Date().toISOString().slice(0, 10);
+  const wasOff = existing && ['Sold','Delivered'].includes(existing.category);
+  if (['Sold','Delivered'].includes(data.category)) {
+    data.sold_date = (existing && existing.sold_date) || today;
+    if (data.category === 'Delivered') data.delivered_date = (existing && existing.delivered_date) || today;
+    data.reserved_by = ''; data.reserved_at = '';
+  } else if (wasOff) {
+    data.sold_date = ''; data.delivered_date = '';
+  }
+  let siteEdits = null;
+  if (fromSite) {
+    // Details owned by the website stay as they are; the rest become shared manager edits
+    ['registration','make','model','doors','body_type','image_url'].forEach(f => { data[f] = existing[f]; });
+    if (!document.getElementById('f_bring_into_stock_date').value) data.bring_into_stock_date = existing.bring_into_stock_date;
+    captureSiteValues(existing);
+    const same = (a, b) => String(a ?? '') === String(b ?? '');
+    siteEdits = {};
+    for (const f of SITE_EDIT_FIELDS) {
+      if (same(data[f], existing[f])) continue;
+      const raw = existing._site[f];
+      siteEdits[f] = same(data[f], raw) ? null : { value: data[f], site: raw };
+    }
+    if (!Object.keys(siteEdits).length) siteEdits = null;
+  }
   if (existing) {
     Object.assign(existing, data);
+    if (data.sold_date === '') delete existing.sold_date;
+    if (data.delivered_date === '') delete existing.delivered_date;
+    if (fromSite) {
+      const raw = existing._site || {};
+      const lowered = raw.retail_price != null && existing.retail_price != null && Number(existing.retail_price) < Number(raw.retail_price);
+      existing.previous_price = lowered ? raw.retail_price : raw.previous_price;
+    }
   } else {
     vehicles.push(data);
   }
@@ -3067,6 +3113,10 @@ function saveVehicle(e) {
     category: data.category,
     notes: data.notes,
   };
+  if (data.sold_date !== undefined) shared.sold_date = data.sold_date || null;
+  if (data.delivered_date !== undefined) shared.delivered_date = data.delivered_date || '';
+  if (data.reserved_by === '') { shared.reserved_by = ''; shared.reserved_at = ''; }
+  if (siteEdits) shared.site_edits = siteEdits;
   if (data.source === 'manual') {
     // Cars added by hand are stored for the whole team (website cars keep their scraped details)
     shared.manual_vehicle = {};
@@ -3109,6 +3159,7 @@ if (mobileCatScroll) {
 }
 
 document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') renderList(); });
+document.getElementById('searchInput').addEventListener('input', debounceRender);
 document.querySelectorAll('.overlay').forEach(o => {
   o.addEventListener('click', e => { if (e.target === o) { closeModal(); closeForm(); } });
 });
@@ -3312,6 +3363,23 @@ function updateDashStrip() {
   set('dashOver60', over60.length);
 }
 
+function normSearch(s) { return String(s == null ? '' : s).toLowerCase(); }
+function searchHaystack(v) {
+  return [v.registration, v.make, v.model, v.derivative, v.colour, v.dealer_peg, v.peg_number, v.fuel, v.transmission,
+    v.model_year, v.body_type, v.category, v.prep_status, v.service_history, v.special_offer, v.reserved_by,
+    isSpoticar(v) ? 'spoticar' : '', ...(v.status_flags || [])].map(normSearch).join(' ');
+}
+// Every word must appear somewhere (any order). A reg matches with or without spaces.
+function matchesSearch(v, q) {
+  q = normSearch(q).trim();
+  if (!q) return true;
+  const squashed = q.replace(/\s+/g, '');
+  const reg = normSearch(v.registration).replace(/\s+/g, '');
+  const peg = normSearch(v.dealer_peg || v.peg_number).replace(/\s+/g, '');
+  if (squashed.length >= 2 && (reg.includes(squashed) || (peg && peg === squashed))) return true;
+  const hay = searchHaystack(v);
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
 function getVisibleList() {
   const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
   const fuel = (document.getElementById('filterFuel') || {}).value || '';
@@ -3331,16 +3399,7 @@ function getVisibleList() {
     if (currentCat === 'Sold') return v.category === 'Sold' || v.category === 'Delivered';
     return v.category === currentCat;
   });
-  if (q) {
-    list = list.filter(v =>
-      (v.registration||'').toLowerCase().includes(q) ||
-      (v.make||'').toLowerCase().includes(q) ||
-      (v.model||'').toLowerCase().includes(q) ||
-      (v.derivative||'').toLowerCase().includes(q) ||
-      (v.colour||'').toLowerCase().includes(q) ||
-      (v.dealer_peg||'').toLowerCase().includes(q)
-    );
-  }
+  if (q) list = list.filter(v => matchesSearch(v, q));
   if (fuel) list = list.filter(v => (v.fuel || '').toLowerCase().includes(fuel.toLowerCase()));
   if (!isNaN(minP)) list = list.filter(v => v.retail_price != null && Number(v.retail_price) >= minP);
   if (!isNaN(maxP)) list = list.filter(v => v.retail_price != null && Number(v.retail_price) <= maxP);
@@ -3533,6 +3592,32 @@ function daysUntilNextStep(v) {
 }
 const MANUAL_VEHICLE_FIELDS = ['make','model','derivative','mileage','model_year','doors','transmission','fuel','body_type','colour','image_url','retail_price','bring_into_stock_date'];
 
+/* Manager changes to website details (price, spec, mileage…). Shown until Pentagon changes that
+   same detail; then the website's value is used again. v._site keeps the website's own values. */
+const SITE_EDIT_FIELDS = ['retail_price','derivative','mileage','model_year','fuel','transmission','colour','bring_into_stock_date'];
+function captureSiteValues(v) {
+  if (v._site || v.source === 'manual') return;
+  v._site = {};
+  SITE_EDIT_FIELDS.concat('previous_price').forEach(f => { v._site[f] = v[f] == null ? null : v[f]; });
+}
+function applySiteEdits(v, o) {
+  if (v.source === 'manual') return false;
+  captureSiteValues(v);
+  const E = (o && o.site_edits) || {};
+  let changed = false;
+  const set = (f, val) => { if (v[f] !== val) { v[f] = val; changed = true; } };
+  const edited = [];
+  for (const f of SITE_EDIT_FIELDS) {
+    const raw = v._site[f], e = E[f];
+    const applies = e && (f === 'bring_into_stock_date' || String(raw ?? '') === String(e.site ?? ''));
+    if (applies) { set(f, e.value); edited.push(f); } else set(f, raw);
+  }
+  if (edited.includes('retail_price') && v._site.retail_price != null && Number(v.retail_price) < Number(v._site.retail_price)) {
+    set('previous_price', v._site.retail_price); // manager reduction: website price becomes the WAS price
+  } else set('previous_price', v._site.previous_price);
+  if (edited.length) v.edited_fields = edited; else delete v.edited_fields;
+  return changed;
+}
 function applyOverridesToVehicles(overrides, opts) {
   opts = opts || {};
   if (!overrides || typeof overrides !== 'object') return false;
@@ -3550,6 +3635,7 @@ function applyOverridesToVehicles(overrides, opts) {
   }
   vehicles.forEach(v => {
     const o = overrides[v.registration] || overrides[v.id];
+    if (applySiteEdits(v, o)) changed = true;
     if (!o) return;
     if (o.notes != null && JSON.stringify(o.notes) !== JSON.stringify(v.notes || [])) {
       v.notes = o.notes; changed = true;
@@ -3661,7 +3747,7 @@ async function pollStockQuiet() {
       v.reserved_by = (o.reserved_by != null ? o.reserved_by : null) ?? (prev.reserved_by || v.reserved_by || '');
       v.reserved_at = (o.reserved_at != null ? o.reserved_at : null) ?? (prev.reserved_at || v.reserved_at || '');
       v.sold_by = (o.sold_by != null ? o.sold_by : null) ?? (prev.sold_by || v.sold_by || '');
-      if (v.previous_price == null && prev.previous_price != null) v.previous_price = prev.previous_price;
+      if (v.previous_price == null && prev._site && prev._site.previous_price != null) v.previous_price = prev._site.previous_price;
       if (o.sold_date) v.sold_date = o.sold_date;
       else if (prev.sold_date) v.sold_date = prev.sold_date;
       if (v.category === 'Sold' || v.category === 'Delivered') {
@@ -3671,7 +3757,7 @@ async function pollStockQuiet() {
       } else if (prev.category && ['Demonstrators','Pre-reg','Commercials','Arriving Soon','New'].includes(prev.category) && v.category === 'Stock') {
         v.category = prev.category;
       }
-      if (prev.bring_into_stock_date) v.bring_into_stock_date = prev.bring_into_stock_date;
+      if (prev.bring_into_stock_date && !v.bring_into_stock_date) v.bring_into_stock_date = prev.bring_into_stock_date;
       return v;
     });
     applyOverridesToVehicles(overrides, { quiet: true });

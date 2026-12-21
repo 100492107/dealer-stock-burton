@@ -19,6 +19,11 @@ Shared stock list for **Pentagon Burton Upon Trent**, synced from the public web
 ## Adding cars by hand
 "+ Add vehicle" saves the car for the whole team. The sync keeps it (it isn't marked Sold for being missing from the website). If the same registration later appears on Pentagon, the website listing takes over.
 
+## Managers changing website details
+In **Edit vehicle**, a manager can change a website car's price, specification, mileage, year, gearbox, fuel, colour and "In stock since" date. The change is shared with everyone (`site_edits` in `overrides.json`, which stores the manager's value plus the website value at the time). It shows until Pentagon changes that same detail; then the website's value is used again. A lower manager price shows the website price as the WAS price. Setting a field back to the website value removes the edit. Registration, make, model, doors, body and photo always come from the website.
+
+**Offers & benefits** (FDA contributions, free chargers, special offers) is a free-text field in Edit vehicle.
+
 ## Sync safety checks
 A sync is **skipped, with nothing changed** if:
 - any Pentagon list (used cars, new cars, vans) fails to load,

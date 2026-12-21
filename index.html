@@ -1576,6 +1576,12 @@ body, button, input, select, textarea {
 .make-title { scroll-margin-top: calc(var(--nav-h, 56px) + 0.5rem); }
 .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
 
+.vd-lifecycle {
+  display: inline-block; margin: 0.15rem 0 0.6rem; padding: 0.3rem 0.6rem;
+  background: var(--primary-dim); color: var(--primary); border-radius: 6px;
+  font-size: 0.78rem; font-weight: 600;
+}
+
 /* Login */
 .login-logo img { width: 44px; height: 44px; border-radius: 50%; }
 
@@ -1732,7 +1738,7 @@ body, button, input, select, textarea {
       <div class="modal-actions no-print">
         <button type="button" class="btn btn-secondary" onclick="printStockCard()" title="Print stock card" title="Open Pentagon print stock card">🖨 Stock card</button>
         <button type="button" class="btn btn-primary btn-lg mgr-only" onclick="editCurrent()">✏️ Edit vehicle</button>
-        <button type="button" class="btn btn-danger mgr-only" onclick="deleteCurrent()">Remove</button>
+        <button type="button" class="btn btn-danger mgr-only" onclick="deleteCurrent()" title="Remove this car completely, for everyone">Remove</button>
         <button type="button" class="modal-close" onclick="closeModal()" title="Close" aria-label="Close">&times;</button>
       </div>
     </div>
@@ -2020,6 +2026,7 @@ function markSyncOk() {
 
 async function syncStockNow(opts) {
   opts = opts || {};
+  const force = !!opts.force;
   const silent = !!opts.silent;
   // Sales never sync — fail quietly (auto-refresh was popping the alert)
   if (!isManager()) return false;
@@ -2029,9 +2036,19 @@ async function syncStockNow(opts) {
   }
   if (!silent) setSyncStatus('Syncing from Pentagon…', '');
   try {
-    const res = await fetch('/api/sync-stock?t=' + Date.now(), { method: 'POST', cache: 'no-store', headers: authHeaders() });
+    const res = await fetch('/api/sync-stock?t=' + Date.now() + (force ? '&force=1' : ''), { method: 'POST', cache: 'no-store', headers: authHeaders() });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) { handleAuthExpired(); throw new Error('please sign in again'); }
+    if (res.status === 409 && data.guard) {
+      setSyncStatus('Sync skipped — nothing changed', 'err');
+      if (!silent) {
+        if (data.canForce && confirm(data.error + '\n\nOnly continue if you know Pentagon\'s stock really dropped. Sync anyway?')) {
+          return syncStockNow({ force: true });
+        }
+        if (!data.canForce) alert(data.error + '\n\nTry again in a few minutes.');
+      }
+      return false;
+    }
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     markSyncOk();
     const msg = (data.inStock || data.live || '?') + ' in stock · ' + (data.sold || 0) + ' sold · ' +
@@ -2713,6 +2730,12 @@ function openDetail(id) {
           <div class="vd-price">${fmtPrice(v.retail_price)}</div>
           ${statusPills(v)}
         </div>
+        ${(() => {
+          const d = daysUntilNextStep(v);
+          if (d == null) return '';
+          const when = d === 0 ? 'at the next sync' : d === 1 ? 'in 1 day' : `in ${d} days`;
+          return `<div class="vd-lifecycle">${v.category === 'Sold' ? 'Moves to Delivered ' + when : 'Removed from the list ' + when}</div>`;
+        })()}
         ${(v.previous_price != null && v.retail_price != null && Number(v.previous_price) > Number(v.retail_price))
           ? `<div class="price-move"><span class="was">${fmtPrice(v.previous_price)}</span><span class="drop">↓ reduced</span></div>` : ''}
         ${v.special_offer ? `<div class="vd-offer">${String(v.special_offer).replace(/</g,'&lt;')}</div>` : ''}
@@ -2837,6 +2860,8 @@ function openDetail(id) {
         <button type="button" class="btn btn-secondary" onclick="printStockCard()">Print / Pentagon</button>
       </div>
     </div>`;
+  const rm = document.querySelector('#detailModal .btn-danger');
+  if (rm) rm.style.display = (['Sold', 'Delivered'].includes(v.category || '') || v.source === 'manual') ? '' : 'none';
   document.getElementById('detailModal').style.display = 'flex';
 }
 
@@ -2859,13 +2884,23 @@ async function addNote() {
   else setSyncStatus('Note shared with team', 'ok');
 }
 
-function deleteCurrent() {
+async function deleteCurrent() {
   if (!isManager()) { alert('Only managers can remove vehicles.'); return; }
-  if (!currentId || !confirm('Remove this vehicle from your list?')) return;
-  vehicles = vehicles.filter(v => v.id !== currentId);
+  const v = vehicles.find(x => x.id === currentId || x.registration === currentId);
+  if (!v) return;
+  const offSite = ['Sold', 'Delivered'].includes(v.category || '') || v.source === 'manual';
+  if (!offSite) {
+    alert('This car is still on the Pentagon website, so it can\'t be removed. It moves to Sold automatically when it comes off the site.');
+    return;
+  }
+  if (!confirm(`Remove ${v.registration} completely? It disappears for everyone.`)) return;
+  const r = await sharedSave({ registration: v.registration, removed: true });
+  if (!r.ok) { alert('Could not remove: ' + (r.error || 'save failed')); return; }
+  vehicles = vehicles.filter(x => x !== v);
   save();
   closeModal();
   renderList();
+  try { updateDashStrip(); } catch (_) {}
 }
 
 function printStockCard() {
@@ -2943,12 +2978,17 @@ function closeForm() { document.getElementById('formModal').style.display = 'non
 
 function saveVehicle(e) {
   e.preventDefault();
-  const id = document.getElementById('f_id').value || uid();
+  const regIn = document.getElementById('f_registration').value.replace(/\s+/g, '').toUpperCase();
+  const id = document.getElementById('f_id').value || regIn;
   const existing = vehicles.find(v => v.id === id);
+  if (!existing && vehicles.some(v => v.registration === regIn)) {
+    alert(regIn + ' is already in the list — open it and use Edit instead.');
+    return;
+  }
   const flags = [...document.querySelectorAll('#statusFlags input:checked')].map(c => c.value);
   const data = {
     id,
-    registration: document.getElementById('f_registration').value.trim().toUpperCase(),
+    registration: existing ? existing.registration : regIn,
     make: document.getElementById('f_make').value.trim(),
     model: document.getElementById('f_model').value.trim(),
     derivative: document.getElementById('f_derivative').value.trim(),
@@ -2980,7 +3020,7 @@ function saveVehicle(e) {
   save();
   closeForm();
   renderList();
-  sharedSave({
+  const shared = {
     registration: data.registration,
     service_history: data.service_history,
     service_history_notes: data.service_history_notes,
@@ -2988,9 +3028,16 @@ function saveVehicle(e) {
     special_offer: data.special_offer,
     category: data.category,
     notes: data.notes,
-  }).then(r => {
+  };
+  if (data.source === 'manual') {
+    // Cars added by hand are stored for the whole team (website cars keep their scraped details)
+    shared.manual_vehicle = {};
+    MANUAL_VEHICLE_FIELDS.forEach(k => { shared.manual_vehicle[k] = data[k]; });
+    shared.removed = false;
+  }
+  sharedSave(shared).then(r => {
     if (r.ok) setSyncStatus('Changes shared with team', 'ok');
-    else console.warn('Shared save', r.error);
+    else alert('Saved on this device only — shared save failed: ' + (r.error || ''));
   });
 }
 
@@ -3069,6 +3116,7 @@ async function saveSalesDesk() {
     spoticar: isSpoticar(v),
   };
   if (v.sold_date) payload.sold_date = v.sold_date;
+  payload.delivered_date = v.delivered_date || '';
   const r = await sharedSave(payload);
   if (!r.ok) alert('Saved on this device only — shared save failed: ' + (r.error || ''));
   else {
@@ -3107,6 +3155,7 @@ function applyDeskStatus(v, status, opts) {
   const todayGB = new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/London' });
 
   v.prep_status = prep;
+  if (status !== 'delivered') delete v.delivered_date;
 
   if (status === 'reserved') {
     if (category === 'Sold' || category === 'Delivered') category = 'Stock';
@@ -3126,6 +3175,7 @@ function applyDeskStatus(v, status, opts) {
     v.category = 'Delivered';
     v.sold_by = soldBy;
     v.sold_date = v.sold_date || today;
+    v.delivered_date = v.delivered_date || today;
     v.reserved_by = '';
     v.reserved_at = '';
     v.status_flags = (v.status_flags || []).filter(f => f !== 'Reserved');
@@ -3184,6 +3234,7 @@ async function quickStatus(status) {
     status_flags: v.status_flags || [],
   };
   if (v.sold_date) payload.sold_date = v.sold_date;
+  payload.delivered_date = v.delivered_date || '';
   const r = await sharedSave(payload);
   if (!r.ok) alert('Saved on this device only — shared save failed: ' + (r.error || ''));
   openDetail(currentId);
@@ -3331,6 +3382,7 @@ async function loadFromVehiclesJson() {
     (vehicles || []).forEach(v => {
       if (v && v.registration) prevByReg[v.registration] = v;
     });
+    await loadRemovedRegistry();
     let imgMap = {};
     try {
       const ir = await fetch('./images_map.json?t=' + Date.now(), { cache: 'no-store' });
@@ -3391,10 +3443,68 @@ const AUTO_REFRESH_MS = 5 * 60 * 1000;
 let lastAutoRefresh = Date.now();
 let autoRefreshTimer = null;
 
+/* —— Sold → Delivered → removed (same rules as the server sync) ——
+   Sold 7 days → Delivered; Delivered 7 days → removed. Managers can remove Sold/Delivered cars. */
+const LIFECYCLE_DAYS = 7;
+let removedRegistry = {};
+const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+function isoToday() { return new Date().toISOString().slice(0, 10); }
+function addDaysIso(iso, n) {
+  const t = Date.parse(iso + 'T00:00:00Z');
+  return isNaN(t) ? '' : new Date(t + n * 86400000).toISOString().slice(0, 10);
+}
+async function loadRemovedRegistry() {
+  try {
+    const r = await fetch('./removed.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); if (d && typeof d === 'object') removedRegistry = d; }
+  } catch (_) {}
+}
+function applyLifecycle(overrides) {
+  const today = isoToday();
+  let changed = false;
+  const keep = [];
+  for (const v of vehicles) {
+    const o = (overrides && (overrides[v.registration] || overrides[v.id])) || {};
+    const offSite = ['Sold', 'Delivered'].includes(v.category) || v.source === 'manual';
+    if (offSite && o.removed_at && (!v.last_seen || String(o.removed_at).slice(0, 10) >= v.last_seen)) { changed = true; continue; }
+    if (v.category === 'Sold' && isIsoDate(v.sold_date)) {
+      const due = addDaysIso(v.sold_date, LIFECYCLE_DAYS);
+      if (due && due <= today) { v.category = 'Delivered'; v.delivered_date = isIsoDate(v.delivered_date) ? v.delivered_date : due; changed = true; }
+    }
+    if (v.category === 'Delivered' && isIsoDate(v.delivered_date)) {
+      const gone = addDaysIso(v.delivered_date, LIFECYCLE_DAYS);
+      if (gone && gone <= today) { changed = true; continue; }
+    }
+    keep.push(v);
+  }
+  if (changed) vehicles = keep;
+  return changed;
+}
+function daysUntilNextStep(v) {
+  const today = isoToday();
+  let due = '';
+  if (v.category === 'Sold' && isIsoDate(v.sold_date)) due = addDaysIso(v.sold_date, LIFECYCLE_DAYS);
+  else if (v.category === 'Delivered' && isIsoDate(v.delivered_date)) due = addDaysIso(v.delivered_date, LIFECYCLE_DAYS);
+  if (!due) return null;
+  return Math.max(0, Math.round((Date.parse(due) - Date.parse(today)) / 86400000));
+}
+const MANUAL_VEHICLE_FIELDS = ['make','model','derivative','mileage','model_year','doors','transmission','fuel','body_type','colour','image_url','retail_price','bring_into_stock_date'];
+
 function applyOverridesToVehicles(overrides, opts) {
   opts = opts || {};
   if (!overrides || typeof overrides !== 'object') return false;
   let changed = false;
+  // Cars added by hand that the sync hasn't picked up yet
+  const have = new Set(vehicles.map(v => v.registration));
+  for (const [reg, o] of Object.entries(overrides)) {
+    if (!o || !o.manual_vehicle || o.removed_at || have.has(reg)) continue;
+    const r = removedRegistry[reg];
+    if (r && !(o.updatedAt && o.updatedAt > r.removed)) continue;
+    vehicles.push(Object.assign({ id: reg, registration: reg, source: 'manual', category: o.category || 'Stock',
+      notes: [], status_flags: [], bring_into_stock_date: isoToday() }, o.manual_vehicle));
+    have.add(reg);
+    changed = true;
+  }
   vehicles.forEach(v => {
     const o = overrides[v.registration] || overrides[v.id];
     if (!o) return;
@@ -3428,10 +3538,12 @@ function applyOverridesToVehicles(overrides, opts) {
     if (o.sold_date != null && o.sold_date !== v.sold_date) {
       v.sold_date = o.sold_date; changed = true;
     }
-    if (o.category != null && o.category !== v.category) {
+    if (o.category && o.category !== v.category) {
       // Never pull a server-Sold car back to Stock via stale override
       if ((v.category === 'Sold' || v.category === 'Delivered') && o.category !== 'Sold' && o.category !== 'Delivered') {
         /* keep sold */
+      } else if (v.category === 'Delivered' && o.category === 'Sold') {
+        /* moved on to Delivered automatically */
       } else {
         v.category = o.category; changed = true;
       }
@@ -3442,6 +3554,14 @@ function applyOverridesToVehicles(overrides, opts) {
     if (o.special_offer != null && o.special_offer !== v.special_offer) {
       v.special_offer = o.special_offer; changed = true;
     }
+    if (isIsoDate(o.delivered_date) && o.delivered_date !== v.delivered_date) {
+      v.delivered_date = o.delivered_date; changed = true;
+    }
+    if (v.source === 'manual' && o.manual_vehicle) {
+      for (const k of MANUAL_VEHICLE_FIELDS) {
+        if (o.manual_vehicle[k] !== undefined && o.manual_vehicle[k] !== v[k]) { v[k] = o.manual_vehicle[k]; changed = true; }
+      }
+    }
     if (Array.isArray(o.key_features) && JSON.stringify(o.key_features) !== JSON.stringify(v.key_features || [])) {
       v.key_features = o.key_features.slice(); changed = true;
     }
@@ -3449,6 +3569,7 @@ function applyOverridesToVehicles(overrides, opts) {
       v.spoticar = !!o.spoticar; changed = true;
     }
   });
+  if (applyLifecycle(overrides)) changed = true;
   if (changed && !opts.quiet) {
     save();
     if (currentId) {
@@ -3479,6 +3600,7 @@ async function pollStockQuiet() {
         if (or.ok) overrides = await or.json();
       }
     } catch (_) {}
+    await loadRemovedRegistry();
     const before = JSON.stringify(vehicles);
     const oldRegs = new Set(vehicles.map(v => v.registration));
     const newRegs = new Set(list.map(v => v.registration));

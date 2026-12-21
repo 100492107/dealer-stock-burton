@@ -9,6 +9,23 @@ Shared stock list for **Pentagon Burton Upon Trent**, synced from the public web
 - **`api/login.js`**: sign-in for Manager and Sales users. Tokens last 12 hours.
 - **`lib/`**: shared sign-in and GitHub helpers used by the API functions.
 
+## Sold → Delivered → removed
+- A car that leaves the website (or that a manager marks Sold) is **Sold**.
+- **7 days** after its sold date it moves to **Delivered** automatically.
+- **7 days** after that it is **removed** from the list completely. It stays in git history, and a registry in `removed.json` stops it reappearing.
+- Managers can mark a car Delivered early, and can **Remove** any Sold, Delivered or hand-added car straight away. Cars still on the Pentagon website can't be removed; they move to Sold by themselves when they come off.
+
+## Adding cars by hand
+"+ Add vehicle" saves the car for the whole team. The sync keeps it (it isn't marked Sold for being missing from the website). If the same registration later appears on Pentagon, the website listing takes over.
+
+## Sync safety checks
+A sync is **skipped, with nothing changed** if:
+- any Pentagon list (used cars, new cars, vans) fails to load,
+- a list comes back exactly at its size limit (it may be cut short),
+- no used cars come back, or fewer than half of the cars that were on the site.
+
+A manager can choose "Sync anyway" for the last two, for example after a genuine big stock change. If a listing can't be read properly (no registration found), no cars are marked Sold on that run. The next sync tries again.
+
 ## Sync schedule
 Vercel runs the sync at **09:00 and 18:00 UTC** every day (`crons` in `vercel.json`). Vercel schedules are always UTC, so these times don't move with British Summer Time; in summer that's 10:00 and 19:00 UK time. Browsers never trigger a sync themselves. A signed-in manager can also press **Sync stock** at any time.
 
@@ -20,7 +37,8 @@ Vercel runs the sync at **09:00 and 18:00 UTC** every day (`crons` in `vercel.js
 | `vehicles.json` | sync | All stock, plus sold/delivered history |
 | `sold_cars.json` | sync | Sold/delivered archive |
 | `images_map.json` | sync | Registration → photo URL |
-| `overrides.json` | team edits | Manual data per registration |
+| `overrides.json` | team edits | Manual data per registration (incl. hand-added cars, removals) |
+| `removed.json` | sync | Registrations removed in the last year, so they don't come back |
 
 ## Vercel environment variables
 | Name | Required | Purpose |

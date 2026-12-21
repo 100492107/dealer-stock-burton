@@ -15,6 +15,20 @@ const MAX_SHORT = 120;
 const MAX_NOTES = 200;
 const MAX_LIST = 60;
 
+const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+const num = (v) => { const n = Number(v); return v === '' || v == null || !isFinite(n) ? null : n; };
+const MANUAL_VEHICLE_TEXT = ['make', 'model', 'derivative', 'transmission', 'fuel', 'body_type', 'colour', 'image_url'];
+const MANUAL_VEHICLE_NUM = ['mileage', 'model_year', 'doors', 'retail_price'];
+function cleanManualVehicle(mv) {
+  if (!mv || typeof mv !== 'object') return null;
+  const out = {};
+  for (const k of MANUAL_VEHICLE_TEXT) if (mv[k] !== undefined) out[k] = str(mv[k], k === 'image_url' ? 500 : MAX_SHORT);
+  for (const k of MANUAL_VEHICLE_NUM) if (mv[k] !== undefined) out[k] = num(mv[k]);
+  if (out.image_url && !/^https:\/\//i.test(out.image_url)) out.image_url = '';
+  if (isIsoDate(mv.bring_into_stock_date)) out.bring_into_stock_date = mv.bring_into_stock_date;
+  if (!out.make || !out.model) throw { status: 400, message: 'Make and model are required' };
+  return out;
+}
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 const strList = (v, max) => (Array.isArray(v) ? v : []).slice(0, MAX_LIST).map(x => str(x, max)).filter(Boolean);
 const cleanNotes = (v) => (Array.isArray(v) ? v : []).slice(0, MAX_NOTES)
@@ -39,6 +53,11 @@ function buildPatch(body, user) {
   if (body.reserved_at !== undefined) p.reserved_at = str(body.reserved_at, MAX_SHORT);
   if (body.sold_by !== undefined) p.sold_by = str(body.sold_by, MAX_SHORT);
   if (body.sold_date !== undefined) p.sold_date = str(body.sold_date, MAX_SHORT);
+  // Delivered date: a valid YYYY-MM-DD sets it, anything else clears it
+  if (body.delivered_date !== undefined) p.delivered_date = isIsoDate(body.delivered_date) ? body.delivered_date : undefined;
+  // Remove a car completely (Sold / Delivered / added by hand); removed:false undoes it
+  if (body.removed !== undefined) p.removed_at = body.removed ? new Date().toISOString() : undefined;
+  if (body.manual_vehicle !== undefined) p.manual_vehicle = cleanManualVehicle(body.manual_vehicle);
   if (body.spoticar !== undefined) p.spoticar = !!body.spoticar;
   if (body.key_features !== undefined) p.key_features = strList(body.key_features, MAX_SHORT);
   if (body.notes !== undefined) p.notes = cleanNotes(body.notes);
@@ -54,7 +73,11 @@ function buildPatch(body, user) {
 
 function applyPatch(prev, p) {
   const next = { ...prev };
-  for (const [k, v] of Object.entries(p)) if (k !== 'add_note') next[k] = v;
+  for (const [k, v] of Object.entries(p)) {
+    if (k === 'add_note') continue;
+    if (v === undefined || v === null) delete next[k];
+    else next[k] = v;
+  }
   if (p.add_note) {
     const notes = Array.isArray(next.notes) ? next.notes.slice() : [];
     notes.unshift(p.add_note);

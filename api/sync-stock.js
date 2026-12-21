@@ -1,12 +1,18 @@
 /**
  * Stock sync — Pentagon BURTON only. Features kept once scraped; stock/sold from live listing.
+ *
+ * Who can run it:
+ *   - Vercel's scheduled runs (vercel.json "crons", 09:00 and 18:00 UTC). If CRON_SECRET is set in
+ *     Vercel, the scheduled request must carry it (Vercel adds it automatically).
+ *   - A signed-in manager (Authorization: Bearer <token from /api/login>), via the "Sync stock" button.
+ *
+ * All data files are written in a single commit, so each sync triggers at most one redeploy
+ * (none if nothing changed).
  */
-const OWNER = '100492107';
-const REPO = 'dealer-stock-burton';
-const BRANCH = 'main';
+const { verifyToken, bearer, safeEqual } = require('../lib/auth');
+const { readJson, commitFiles, headSha } = require('../lib/github');
 const BASE = 'https://www.pentagon-group.co.uk/inc-ajax-vehicle-results.php';
 const FETCH_TIMEOUT_MS = 10000;
-const GH_TIMEOUT_MS = 10000;
 
 const QUERIES = [
   { params: 'filter=1&franchise=Group&stockType=physical&vehType=car&payType=cash&make=any&model=any&grade=any&vehCond=used&budgetType=cash&minPrice=0&maxPrice=150000&location=BURTON&sort=price%20asc&limit=300', category: 'Stock' },
@@ -286,48 +292,6 @@ async function fetchLive() {
   if (!list.length && errors.length) throw new Error('All Pentagon fetches failed: ' + errors.join('; '));
   return { list, scrapeErrors: errors };
 }
-async function gh(path, opts = {}) {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) throw new Error('GITHUB_TOKEN not set');
-  const to = withTimeout(GH_TIMEOUT_MS);
-  try {
-    const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/${path}`, {
-      ...opts, signal: to.signal,
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-        'Content-Type': 'application/json',
-        ...(opts.headers || {}),
-      },
-    });
-    to.clear();
-    const data = await res.json().catch(() => ({}));
-    return { status: res.status, data };
-  } catch (e) {
-    to.clear();
-    throw e;
-  }
-}
-async function readJsonFile(path) {
-  const file = await gh(`contents/${path}?ref=${BRANCH}`);
-  if (file.status !== 200) return { data: path.endsWith('overrides.json') ? {} : [], sha: null };
-  const content = Buffer.from(file.data.content || '', 'base64').toString('utf8');
-  try { return { data: JSON.parse(content || '[]'), sha: file.data.sha }; }
-  catch { return { data: path.endsWith('overrides.json') ? {} : [], sha: file.data.sha }; }
-}
-async function writeJsonFile(path, obj, sha, message) {
-  const content = Buffer.from(JSON.stringify(obj), 'utf8').toString('base64');
-  const body = { message, content, branch: BRANCH };
-  if (sha) body.sha = sha;
-  let result = await gh(`contents/${path}`, { method: 'PUT', body: JSON.stringify(body) });
-  if (result.status === 409) {
-    const fresh = await readJsonFile(path);
-    body.sha = fresh.sha;
-    result = await gh(`contents/${path}`, { method: 'PUT', body: JSON.stringify(body) });
-  }
-  return result;
-}
 const MANUAL = ['notes', 'service_history', 'service_history_notes', 'status_flags', 'special_offer', 'dealer_peg', 'peg_number', 'prep_status', 'reserved_by', 'reserved_at', 'sold_by', 'sold_date', 'previous_price', 'spoticar', 'key_features'];
 function applyManual(vehicle, prev, overrides, isLive) {
   prev = prev || {};
@@ -366,21 +330,41 @@ function naturalModelKey(model) {
   return nums ? [0, parseInt(nums[0], 10), m.toLowerCase()] : [1, 0, m.toLowerCase()];
 }
 
+/** Scheduled Vercel run or signed-in manager; anything else is refused. */
+function authorise(req) {
+  const token = bearer(req);
+  const cronSecret = process.env.CRON_SECRET || '';
+  if (cronSecret) {
+    if (token && safeEqual(token, cronSecret)) return { via: 'schedule' };
+  } else if (/^vercel-cron\//i.test(String((req.headers && req.headers['user-agent']) || ''))) {
+    // No CRON_SECRET configured yet: accept Vercel's scheduler by its user agent.
+    // Set CRON_SECRET in Vercel to lock this down fully.
+    return { via: 'schedule' };
+  }
+  const user = verifyToken(token);
+  if (user && user.role === 'manager') return { via: 'manager', user };
+  return null;
+}
+
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
   const started = Date.now();
+  const who = authorise(req);
+  if (!who) return res.status(401).json({ ok: false, error: 'Sign in as a manager to sync stock' });
   try {
     if (!process.env.GITHUB_TOKEN) {
       return res.status(500).json({ ok: false, error: 'GITHUB_TOKEN not set on Vercel' });
     }
     const { list: liveRaw, scrapeErrors } = await fetchLive();
-    const [vehFile, ovFile, soldFile] = await Promise.all([
-      readJsonFile('vehicles.json'),
-      readJsonFile('overrides.json'),
-      readJsonFile('sold_cars.json'),
+    // Read every data file from the same commit. Any failed read aborts the sync
+    // (a failed read must never be treated as an empty file and written back).
+    const ref = await headSha();
+    const [vehFile, ovFile, soldFile, imgFile] = await Promise.all([
+      readJson('vehicles.json', [], ref),
+      readJson('overrides.json', {}, ref),
+      readJson('sold_cars.json', [], ref),
+      readJson('images_map.json', {}, ref),
     ]);
     const previous = Array.isArray(vehFile.data) ? vehFile.data : (vehFile.data && vehFile.data.vehicles) || [];
     const overrides = ovFile.data && typeof ovFile.data === 'object' ? ovFile.data : {};
@@ -451,7 +435,7 @@ module.exports = async function handler(req, res) {
     for (const v of archivedSold) {
       if (!v || !v.registration) continue;
       if (have.has(v.registration) || liveRegs.has(v.registration)) continue;
-      v.category = 'Sold';
+      if (v.category !== 'Delivered') v.category = 'Sold';
       result.push(v);
       have.add(v.registration);
     }
@@ -467,26 +451,28 @@ module.exports = async function handler(req, res) {
       if (ka[2] !== kb[2]) return ka[2].localeCompare(kb[2]);
       return (a.retail_price ?? 1e12) - (b.retail_price ?? 1e12);
     });
-    const writeV = await writeJsonFile('vehicles.json', result, vehFile.sha, `Burton sync: ${live.length} live, ${soldCount} newly sold`);
-    if (writeV.status !== 200 && writeV.status !== 201) {
-      return res.status(500).json({ ok: false, error: 'Failed to write vehicles.json', detail: writeV.data, status: writeV.status });
+    const soldRows = result.filter(v => v.category === 'Sold' || v.category === 'Delivered');
+    const imgs = {};
+    for (const v of result) if (v.image_url) imgs[v.registration] = v.image_url;
+    const out = {
+      'vehicles.json': [JSON.stringify(result), vehFile.text],
+      'sold_cars.json': [JSON.stringify(soldRows), soldFile.text],
+      'images_map.json': [JSON.stringify(imgs), imgFile.text],
+    };
+    const changed = {};
+    for (const [path, [next, prevText]] of Object.entries(out)) if (next !== prevText) changed[path] = next;
+    let committed = false;
+    if (Object.keys(changed).length) {
+      await commitFiles(changed, `Burton sync: ${live.length} live, ${soldCount} newly sold`);
+      committed = true;
     }
-    try {
-      const soldRows = result.filter(v => v.category === 'Sold' || v.category === 'Delivered');
-      await writeJsonFile('sold_cars.json', soldRows, soldFile.sha, 'Update sold archive');
-    } catch (_) {}
-    try {
-      const imgs = {};
-      for (const v of result) if (v.image_url) imgs[v.registration] = v.image_url;
-      const { sha: imgSha } = await readJsonFile('images_map.json');
-      await writeJsonFile('images_map.json', imgs, imgSha, 'Update images_map');
-    } catch (_) {}
     const stockN = result.filter(v => ['Stock','Demonstrators','Pre-reg','Commercials','Arriving Soon','New'].includes(v.category)).length;
     return res.status(200).json({
       ok: true, live: live.length, inStock: stockN, sold: result.filter(v => v.category === 'Sold').length,
       newlySold: soldCount, newlySoldRegs, returned: returnedCount, total: result.length,
       featuresScraped: enrich.scrapedNew, featuresEmpty: enrich.remainingEmpty,
       scrapeErrors: scrapeErrors.length ? scrapeErrors : undefined,
+      committed, filesChanged: Object.keys(changed), via: who.via,
       ms: Date.now() - started, at: new Date().toISOString(),
     });
   } catch (e) {

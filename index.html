@@ -2024,18 +2024,43 @@ function markSyncOk() {
   localStorage.setItem(SYNC_KEY, String(Date.now()));
 }
 
+let syncInProgress = false;
+
+function setSyncButtonsBusy(busy) {
+  document.querySelectorAll('[onclick^="syncStockNow"]').forEach(b => { b.disabled = busy; b.style.opacity = busy ? '0.6' : ''; });
+}
+
+// After a sync commits, Vercel takes about a minute to publish the new data. Wait for it, then reload.
+async function waitForNewStockThenReload(beforeText) {
+  const started = Date.now();
+  while (Date.now() - started < 4 * 60 * 1000) {
+    await new Promise(r => setTimeout(r, 10000));
+    try {
+      const r = await fetch('./vehicles.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok && (await r.text()) !== beforeText) { location.reload(); return; }
+    } catch (_) {}
+    setSyncStatus('Synced — publishing new data… (' + Math.round((Date.now() - started) / 1000) + 's)', 'ok');
+  }
+  location.reload();
+}
+
 async function syncStockNow(opts) {
   opts = opts || {};
-  const force = !!opts.force;
   const silent = !!opts.silent;
-  // Sales never sync — fail quietly (auto-refresh was popping the alert)
+  const force = !!opts.force;
   if (!isManager()) return false;
   if (!location.protocol.startsWith('http')) {
     if (!silent) alert('Sync only works on the live site.');
     return false;
   }
+  if (syncInProgress) return false; // one sync at a time
+  syncInProgress = true;
+  setSyncButtonsBusy(true);
+  let keepBusy = false;
   if (!silent) setSyncStatus('Syncing from Pentagon…', '');
   try {
+    let beforeText = '';
+    try { const b = await fetch('./vehicles.json?t=' + Date.now(), { cache: 'no-store' }); if (b.ok) beforeText = await b.text(); } catch (_) {}
     const res = await fetch('/api/sync-stock?t=' + Date.now() + (force ? '&force=1' : ''), { method: 'POST', cache: 'no-store', headers: authHeaders() });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) { handleAuthExpired(); throw new Error('please sign in again'); }
@@ -2043,32 +2068,36 @@ async function syncStockNow(opts) {
       setSyncStatus('Sync skipped — nothing changed', 'err');
       if (!silent) {
         if (data.canForce && confirm(data.error + '\n\nOnly continue if you know Pentagon\'s stock really dropped. Sync anyway?')) {
+          syncInProgress = false;
           return syncStockNow({ force: true });
         }
         if (!data.canForce) alert(data.error + '\n\nTry again in a few minutes.');
       }
       return false;
     }
+    if (res.status === 409 && data.busy) {
+      setSyncStatus('Another sync just finished — loading its results…', 'ok');
+      keepBusy = true;
+      waitForNewStockThenReload(beforeText);
+      return false;
+    }
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     markSyncOk();
     const msg = (data.inStock || data.live || '?') + ' in stock · ' + (data.sold || 0) + ' sold · ' +
       new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    setSyncStatus(msg, 'ok');
-    const mob = document.getElementById('syncStatusMobile');
-    if (mob) mob.textContent = msg;
-    if (!silent) {
-      setTimeout(() => location.reload(), 2000);
-    } else if (data.newlySold > 0 || data.returned > 0) {
-      // Stock changed — soft reload vehicles
-      setTimeout(() => location.reload(), 1500);
+    if (data.committed) {
+      setSyncStatus(msg + ' · publishing…', 'ok');
+      keepBusy = true;
+      waitForNewStockThenReload(beforeText);
+    } else {
+      setSyncStatus(msg + ' · already up to date', 'ok');
     }
     return true;
   } catch (e) {
-    const err = 'Sync failed: ' + (e.message || e);
-    setSyncStatus(err, 'err');
-    const mob = document.getElementById('syncStatusMobile');
-    if (mob) mob.textContent = err;
+    setSyncStatus('Sync failed: ' + (e.message || e), 'err');
     return false;
+  } finally {
+    if (!keepBusy) { syncInProgress = false; setSyncButtonsBusy(false); }
   }
 }
 

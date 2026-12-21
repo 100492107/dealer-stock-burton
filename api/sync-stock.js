@@ -10,7 +10,7 @@
  * (none if nothing changed).
  */
 const { verifyToken, bearer, safeEqual } = require('../lib/auth');
-const { readJson, commitFiles, headSha } = require('../lib/github');
+const { readJson, commitFiles, headSha, ConflictError } = require('../lib/github');
 const BASE = 'https://www.pentagon-group.co.uk/inc-ajax-vehicle-results.php';
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -604,7 +604,14 @@ module.exports = async function handler(req, res) {
     let committed = false;
     if (Object.keys(changed).length) {
       const extra = [autoDelivered ? `${autoDelivered} to delivered` : '', removedCount ? `${removedCount} removed` : ''].filter(Boolean).join(', ');
-      await commitFiles(changed, `Burton sync: ${live.length} live, ${soldCount} newly sold${extra ? ', ' + extra : ''}`);
+      try {
+        await commitFiles(changed, `Burton sync: ${live.length} live, ${soldCount} newly sold${extra ? ', ' + extra : ''}`, { baseRef: ref });
+      } catch (e) {
+        if (e instanceof ConflictError) {
+          return res.status(409).json({ ok: false, busy: true, error: 'Another sync finished first, so this one saved nothing: ' + e.message, ms: Date.now() - started, at: new Date().toISOString() });
+        }
+        throw e;
+      }
       committed = true;
     }
     const stockN = result.filter(v => ['Stock','Demonstrators','Pre-reg','Commercials','Arriving Soon','New'].includes(v.category)).length;

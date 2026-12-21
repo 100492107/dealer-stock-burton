@@ -107,9 +107,10 @@
     "reserved_by": "",
     "reserved_at": "",
     "sold_by": "",
-    "updatedAt": "2026-11-04T04:38:27.033Z",
+    "updatedAt": "2026-12-21T02:19:24.884Z",
     "sold_date": "2026-10-30",
-    "spoticar": false
+    "spoticar": false,
+    "removed_at": "2026-12-21T02:19:24.764Z"
   },
   "FM25RCU": {
     "notes": [

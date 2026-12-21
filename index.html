@@ -1576,6 +1576,7 @@ body, button, input, select, textarea {
 .make-title { scroll-margin-top: calc(var(--nav-h, 56px) + 0.5rem); }
 .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
 
+.plus-vat { font-size: 0.7em; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .vd-lifecycle {
   display: inline-block; margin: 0.15rem 0 0.6rem; padding: 0.3rem 0.6rem;
   background: var(--primary-dim); color: var(--primary); border-radius: 6px;
@@ -2155,7 +2156,7 @@ function priceBlock(v) {
   if (prev != null && cur != null && Number(prev) > Number(cur)) {
     was = `<span class="card-price-was">${fmtPrice(prev)}</span>`;
   }
-  return `<div class="card-price-row">${was}<span class="price">${fmtPrice(cur)}</span></div>`;
+  return `<div class="card-price-row">${was}<span class="price">${fmtPrice(cur)}${vatTag(v, cur)}</span></div>`;
 }
 function reservedByHtml(v) {
   const flags = v.status_flags || [];
@@ -2214,6 +2215,14 @@ function formatSpec(d) {
   return escHtml(s.replace(/\s+/g, ' ').trim());
 }
 
+
+// Vans (commercials) are priced before VAT on Pentagon
+function isVan(v) {
+  return !!v && (v.category === 'Commercials' || /\/used-vans\//.test(v.detail_url || ''));
+}
+function vatTag(v, p) {
+  return isVan(v) && p != null && p !== '' ? ' <span class="plus-vat">+ VAT</span>' : '';
+}
 
 function fmtPrice(p) {
   if (p == null || p === '') return '—';
@@ -2547,7 +2556,7 @@ function listTableHtml(list) {
       + '<td class="list-name">' + name + '</td>'
       + '<td class="list-year">' + esc(v.model_year || '') + '</td>'
       + '<td class="list-miles">' + (v.mileage != null ? Number(v.mileage).toLocaleString('en-GB') : '—') + '</td>'
-      + '<td class="list-price">' + fmt(v.retail_price) + '</td>'
+      + '<td class="list-price">' + fmt(v.retail_price) + vatTag(v, v.retail_price) + '</td>'
       + '</tr>';
   });
   if (!list.length) return '<div class="empty">No vehicles found.</div>';
@@ -2756,7 +2765,7 @@ function openDetail(id) {
         ${photo}
         ${pentagon ? `<div class="vd-pentagon-top no-print">${pentagon}</div>` : ''}
         <div class="vd-price-row">
-          <div class="vd-price">${fmtPrice(v.retail_price)}</div>
+          <div class="vd-price">${fmtPrice(v.retail_price)}${vatTag(v, v.retail_price)}</div>
           ${statusPills(v)}
         </div>
         ${(() => {
@@ -2960,7 +2969,7 @@ function printStockCard() {
     </style></head><body>`);
   w.document.write(`<h1>${escHtml(v.make||'')} ${escHtml(v.model||'')} · ${escHtml(v.registration||'')}</h1>`);
   if (v.image_url) w.document.write(`<img src="${escHtml(v.image_url)}" alt="">`);
-  w.document.write(`<div class="price">${fmtPrice(v.retail_price)}</div>`);
+  w.document.write(`<div class="price">${fmtPrice(v.retail_price)}${isVan(v) && v.retail_price != null ? ' + VAT' : ''}</div>`);
   w.document.write(`<p>${formatSpec(v.derivative||'')}</p>`);
   w.document.write(`<dl>
     <dt>Colour</dt><dd>${escHtml(v.colour||'—')}</dd>

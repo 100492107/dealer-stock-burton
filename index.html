@@ -1538,6 +1538,68 @@ body, button, input, select, textarea {
   }
 }
 
+/* —— Polish: layout, header, focus states (keeps existing colours & fonts) —— */
+:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.vehicle-card:focus-visible { outline-color: var(--primary); }
+.filters-toggle { display: none; }
+.lbl-sm { display: inline; }
+
+/* Desktop: two-row header so every category tab is visible (they were scrolled out of view) */
+@media (min-width: 721px) {
+  .top-nav {
+    flex-wrap: wrap; height: auto; row-gap: 0; column-gap: 1rem;
+    padding: 0 1.25rem;
+  }
+  .top-nav .brand { height: 56px; }
+  .top-nav .nav-right { order: 2; }
+  .top-nav .nav-links {
+    order: 3; flex: 1 0 100%; gap: 0.25rem;
+    padding: 0.4rem 0 0.55rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .nav-links button { padding: 0.42rem 0.85rem; font-weight: 600; }
+  .nav-links button.active { box-shadow: 0 2px 8px rgba(26, 86, 168, 0.45); }
+  .make-title { top: var(--nav-h, 56px); }
+  .sync-status, .nav-right .sync-status { max-width: 260px; }
+  .user-chip { background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
+}
+
+/* Cards: clearer price, softer lift */
+.vehicle-card .price { font-size: 1rem; letter-spacing: -0.01em; }
+.vehicle-card .reg {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--bg-soft); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.05rem 0.4rem;
+  font-size: 0.76rem; letter-spacing: 0.06em;
+}
+.vehicle-card:active { transform: translateY(0); }
+.make-title { scroll-margin-top: calc(var(--nav-h, 56px) + 0.5rem); }
+.empty { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+
+.vd-lifecycle {
+  display: inline-block; margin: 0.15rem 0 0.6rem; padding: 0.3rem 0.6rem;
+  background: var(--primary-dim); color: var(--primary); border-radius: 6px;
+  font-size: 0.78rem; font-weight: 600;
+}
+
+/* Login */
+.login-logo img { width: 44px; height: 44px; border-radius: 50%; }
+
+/* Phones */
+@media (max-width: 720px) {
+  .lbl-sm { display: none; }
+  #userChip { display: none !important; }
+  .nav-right .btn-ghost, .nav-right button { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+  .filters-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .search-box input { min-width: 0; flex: 1 1 auto; }
+  .search-box .btn { flex: 0 0 auto; padding-left: 0.75rem; padding-right: 0.75rem; }
+  body:not(.filters-open) .filters-bar { display: none !important; }
+  body.filters-open .filters-toggle { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); }
+}
+@media (max-width: 420px) {
+  .search-box .btn-primary { display: none; } /* Enter / keyboard Search key still works */
+}
+
 </style>
 
 </head>
@@ -1546,7 +1608,7 @@ body, button, input, select, textarea {
 <div id="loginGate" hidden>
   <form class="login-card" id="loginForm" autocomplete="on">
     <div class="login-logo">
-      <img src="eu20f.jpg" alt="" onerror="this.style.display='none'">
+      <img id="loginLogo" alt="" hidden>
       <h1>Dealer Stock Burton</h1>
     </div>
     <p class="login-sub">Sign in to view and update stock</p>
@@ -1585,9 +1647,9 @@ body, button, input, select, textarea {
     <span class="user-chip" id="userChip" hidden><span id="userChipName">—</span><span class="role-tag" id="userChipRole">—</span></span>
     <button type="button" class="btn-ghost" id="btnLogout" onclick="logout()" title="Sign out" hidden>Sign out</button>
     <span class="sync-status" id="syncStatus">Loading…</span>
-    <button type="button" class="btn-ghost mgr-only" onclick="syncStockNow()" title="Pull from Pentagon — moves sold cars">↻ <span class="hide-xs">Sync </span>stock</button>
-    <button type="button" class="btn-ghost" onclick="location.reload()" title="Reload page">↻ Refresh</button>
-    <button type="button" onclick="openForm()" class="mgr-only">+ Add vehicle</button>
+    <button type="button" class="btn-ghost mgr-only" onclick="syncStockNow()" title="Pull from Pentagon now — runs automatically at 09:00 and 18:00 UTC">⇅ <span class="hide-xs">Sync </span>stock</button>
+    <button type="button" class="btn-ghost" onclick="location.reload()" title="Reload page" aria-label="Refresh">↻<span class="lbl-sm"> Refresh</span></button>
+    <button type="button" onclick="openForm()" class="mgr-only" title="Add vehicle" aria-label="Add vehicle">+<span class="lbl-sm"> Add vehicle</span></button>
   </div>
 
 </nav>
@@ -1615,6 +1677,7 @@ body, button, input, select, textarea {
       <input type="search" id="searchInput" placeholder="Search reg, make, model, colour…" onkeydown="if(event.key==='Enter'){renderList()}">
       <button type="button" class="btn btn-primary" onclick="renderList()">Search</button>
       <button type="button" class="btn-clear-search" id="clearSearchBtn" onclick="goHome()" style="display:none">✕ All stock</button>
+      <button type="button" class="btn btn-secondary filters-toggle" id="filtersToggle" onclick="toggleFilters()" aria-expanded="false" aria-controls="filtersBar">Filters</button>
       <button type="button" class="btn btn-secondary mgr-only" onclick="exportCsv()" title="Export visible list to CSV">Export CSV</button>
     </div>
   </div>
@@ -1675,7 +1738,7 @@ body, button, input, select, textarea {
       <div class="modal-actions no-print">
         <button type="button" class="btn btn-secondary" onclick="printStockCard()" title="Print stock card" title="Open Pentagon print stock card">🖨 Stock card</button>
         <button type="button" class="btn btn-primary btn-lg mgr-only" onclick="editCurrent()">✏️ Edit vehicle</button>
-        <button type="button" class="btn btn-danger mgr-only" onclick="deleteCurrent()">Remove</button>
+        <button type="button" class="btn btn-danger mgr-only" onclick="deleteCurrent()" title="Remove this car completely, for everyone">Remove</button>
         <button type="button" class="modal-close" onclick="closeModal()" title="Close" aria-label="Close">&times;</button>
       </div>
     </div>
@@ -1804,6 +1867,21 @@ function isLoggedIn() {
   return !!(currentUser && currentUser.token);
 }
 
+function authHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  if (currentUser && currentUser.token) h.Authorization = 'Bearer ' + currentUser.token;
+  return h;
+}
+
+// Server said the sign-in is no longer valid (expired / signed out elsewhere)
+function handleAuthExpired() {
+  clearAuth();
+  applyRoleUI();
+  showLogin();
+  const errEl = document.getElementById('loginErr');
+  if (errEl) { errEl.textContent = 'Your sign-in expired — please sign in again.'; errEl.classList.add('show'); }
+}
+
 function applyRoleUI() {
   document.body.classList.toggle('role-sales', currentUser && currentUser.role === 'sales');
   document.body.classList.toggle('role-manager', currentUser && currentUser.role === 'manager');
@@ -1813,7 +1891,11 @@ function applyRoleUI() {
     chip.hidden = false;
     const n = document.getElementById('userChipName');
     const r = document.getElementById('userChipRole');
-    if (n) n.textContent = currentUser.name || currentUser.username || 'User';
+    const nm = currentUser.name || currentUser.username || 'User';
+    if (n) {
+      n.textContent = nm;
+      n.hidden = nm.toLowerCase() === String(currentUser.role || '').toLowerCase() || nm.toLowerCase() === 'sales';
+    }
     if (r) {
       r.textContent = currentUser.role === 'manager' ? 'Manager' : 'Sales';
       r.classList.toggle('sales', currentUser.role === 'sales');
@@ -1885,7 +1967,7 @@ let currentId = null;
 function catBadge(v) {
   const c = v.category || 'Stock';
   if (c === 'Stock') return '';
-  return `<span class="badge-service badge-none">${c}</span>`;
+  return `<span class="badge-service badge-none">${escHtml(c)}</span>`;
 }
 
 function serviceBadge(v) {
@@ -1897,7 +1979,7 @@ function serviceBadge(v) {
   else if (low.includes('manufacturer')) { cls = 'badge-mfr'; label = 'Full manufacturer'; }
   else if (low.includes('part')) { cls = 'badge-part'; label = 'Part service'; }
   else if (low.includes('no history')) { cls = 'badge-none'; label = 'No history'; }
-  return `<span class="badge-service ${cls}">${label}</span>`;
+  return `<span class="badge-service ${cls}">${escHtml(label)}</span>`;
 }
 
 let _debounceTimer;
@@ -1913,6 +1995,7 @@ function clearFilters() {
   document.getElementById('sortBy').value = 'default';
   document.getElementById('searchInput').value = '';
   renderList();
+  try { updateFiltersBadge(); } catch (_) {}
 }
 
 function setLastSynced(isoOrText) {
@@ -1932,29 +2015,10 @@ function setLastSynced(isoOrText) {
 
 
 
-/* ===== Reliable scheduled stock sync ===== */
+/* ===== Stock sync =====
+   Runs on Vercel's schedule at 09:00 and 18:00 UTC (vercel.json), or when a manager
+   presses "Sync stock". Browsers no longer trigger syncs on their own. */
 const SYNC_KEY = 'dsb_last_sync_ok';
-const SYNC_MIN_GAP_MS = 3 * 60 * 60 * 1000; // don't auto more than every 3h
-const SYNC_BUSINESS_POLL_MS = 30 * 60 * 1000; // while tab open in business hours
-
-function ukHourNow() {
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hour12: false }).formatToParts(new Date());
-    return parseInt(parts.find(p => p.type === 'hour').value, 10);
-  } catch (_) {
-    return new Date().getHours();
-  }
-}
-
-function isUkBusinessHours() {
-  const h = ukHourNow();
-  return h >= 8 && h < 19;
-}
-
-function lastSyncOk() {
-  const t = parseInt(localStorage.getItem(SYNC_KEY) || '0', 10);
-  return t || 0;
-}
 
 function markSyncOk() {
   localStorage.setItem(SYNC_KEY, String(Date.now()));
@@ -1962,6 +2026,7 @@ function markSyncOk() {
 
 async function syncStockNow(opts) {
   opts = opts || {};
+  const force = !!opts.force;
   const silent = !!opts.silent;
   // Sales never sync — fail quietly (auto-refresh was popping the alert)
   if (!isManager()) return false;
@@ -1971,8 +2036,19 @@ async function syncStockNow(opts) {
   }
   if (!silent) setSyncStatus('Syncing from Pentagon…', '');
   try {
-    const res = await fetch('/api/sync-stock?t=' + Date.now(), { method: 'POST', cache: 'no-store' });
+    const res = await fetch('/api/sync-stock?t=' + Date.now() + (force ? '&force=1' : ''), { method: 'POST', cache: 'no-store', headers: authHeaders() });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { handleAuthExpired(); throw new Error('please sign in again'); }
+    if (res.status === 409 && data.guard) {
+      setSyncStatus('Sync skipped — nothing changed', 'err');
+      if (!silent) {
+        if (data.canForce && confirm(data.error + '\n\nOnly continue if you know Pentagon\'s stock really dropped. Sync anyway?')) {
+          return syncStockNow({ force: true });
+        }
+        if (!data.canForce) alert(data.error + '\n\nTry again in a few minutes.');
+      }
+      return false;
+    }
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     markSyncOk();
     const msg = (data.inStock || data.live || '?') + ' in stock · ' + (data.sold || 0) + ' sold · ' +
@@ -1995,20 +2071,6 @@ async function syncStockNow(opts) {
     return false;
   }
 }
-
-async function maybeAutoSync() {
-  if (!location.protocol.startsWith('http')) return;
-  if (!isUkBusinessHours()) return;
-  if (Date.now() - lastSyncOk() < SYNC_MIN_GAP_MS) return;
-  await syncStockNow({ silent: true });
-}
-
-function startReliableSync() {
-  // After first load settles
-  setTimeout(maybeAutoSync, 8000);
-  setInterval(maybeAutoSync, SYNC_BUSINESS_POLL_MS);
-}
-
 
 function goHome() {
   setCategory('Stock');
@@ -2078,7 +2140,7 @@ function reservedByHtml(v) {
 function prepBadge(v) {
   const p = (v.prep_status || '').trim();
   if (!p) return '';
-  return `<span class="card-prep prep-${p.replace(/[^a-zA-Z]/g,'')}">${p}</span>`;
+  return `<span class="card-prep prep-${p.replace(/[^a-zA-Z]/g,'')}">${escHtml(p)}</span>`;
 }
 function soldByHtml(v) {
   if ((v.category || '') !== 'Sold' && (v.category || '') !== 'Delivered') return '';
@@ -2120,7 +2182,7 @@ function formatSpec(d) {
     [/\bkwh\b/gi, 'kWh'], [/(\d)\s*kWh/gi, '$1 kWh'], [/\bPs\b/g, 'PS'], [/\bBhp\b/g, 'BHP'],
   ];
   map.forEach(([pat, rep]) => { s = s.replace(pat, rep); });
-  return s.replace(/\s+/g, ' ').trim();
+  return escHtml(s.replace(/\s+/g, ' ').trim());
 }
 
 
@@ -2384,7 +2446,7 @@ function cardHtml(v) {
   let img = '';
   if (showImages) {
     img = v.image_url
-      ? `<img class="card-img" src="${v.image_url}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'card-img-placeholder',textContent:'No photo'}))">`
+      ? `<img class="card-img" src="${escHtml(v.image_url)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'card-img-placeholder',textContent:'No photo'}))">`
       : `<div class="card-img-placeholder">No photo</div>`;
   }
   const peg = (v.dealer_peg || v.peg_number || '').trim();
@@ -2582,7 +2644,7 @@ function renderList() {
 function statusPills(v) {
   const pills = [];
   const cat = v.category || 'Stock';
-  if (cat && cat !== 'Stock') pills.push(`<span class="status-pill pill-cat">${cat}</span>`);
+  if (cat && cat !== 'Stock') pills.push(`<span class="status-pill pill-cat">${escHtml(cat)}</span>`);
   if (isSpoticar(v) && !(v.status_flags || []).some(f => /spoticar/i.test(String(f)))) {
     pills.push(`<span class="status-pill badge-spoticar">SPOTiCAR</span>`);
   }
@@ -2591,7 +2653,7 @@ function statusPills(v) {
     if (f === 'Reserved' || f === 'Deposit Taken') cls = 'pill-reserved';
     else if (f === 'New') cls = 'pill-new';
     else if (/spoticar/i.test(String(f))) cls = 'badge-spoticar';
-    pills.push(`<span class="status-pill ${cls}">${f}</span>`);
+    pills.push(`<span class="status-pill ${cls}">${escHtml(f)}</span>`);
   });
   return pills.length ? `<div class="status-pills">${pills.join('')}</div>` : '';
 }
@@ -2605,7 +2667,7 @@ function openDetail(id) {
   document.getElementById('detailTitle').textContent = reg ? `${title} · ${reg}` : title;
 
   const photo = v.image_url
-    ? `<div class="vd-photo"><img src="${v.image_url}" alt=""></div>`
+    ? `<div class="vd-photo"><img src="${escHtml(v.image_url)}" alt="" onerror="this.parentNode.classList.add('vd-photo-empty');this.parentNode.textContent='No photo'"></div>`
     : `<div class="vd-photo vd-photo-empty">No photo</div>`;
 
   const miles = v.mileage != null ? Number(v.mileage).toLocaleString('en-GB') + ' mi' : '—';
@@ -2613,8 +2675,8 @@ function openDetail(id) {
     <div class="vd-metrics">
       <div class="vd-metric"><span class="vd-metric-label">Year</span><span class="vd-metric-value">${v.model_year || '—'}</span></div>
       <div class="vd-metric"><span class="vd-metric-label">Mileage</span><span class="vd-metric-value">${miles}</span></div>
-      <div class="vd-metric"><span class="vd-metric-label">Fuel</span><span class="vd-metric-value">${v.fuel || '—'}</span></div>
-      <div class="vd-metric"><span class="vd-metric-label">Gearbox</span><span class="vd-metric-value">${v.transmission || '—'}</span></div>
+      <div class="vd-metric"><span class="vd-metric-label">Fuel</span><span class="vd-metric-value">${escHtml(v.fuel || '—')}</span></div>
+      <div class="vd-metric"><span class="vd-metric-label">Gearbox</span><span class="vd-metric-value">${escHtml(v.transmission || '—')}</span></div>
     </div>`;
 
   const features = (v.key_features && v.key_features.length)
@@ -2644,14 +2706,14 @@ function openDetail(id) {
   }
 
   const notes = (v.notes || []).map(n =>
-    `<div class="vd-note"><div class="vd-note-meta">${(n.date||'').replace(/</g,'&lt;')}</div><div class="vd-note-text">${(n.text||'').replace(/</g,'&lt;')}</div></div>`
+    `<div class="vd-note"><div class="vd-note-meta">${escHtml(n.date||'')}</div><div class="vd-note-text">${escHtml(n.text||'')}</div></div>`
   ).join('') || '<p class="vd-muted">No notes yet.</p>';
 
   const spec = formatSpec(v.derivative || '') || '—';
   const onSite = !['Sold','Delivered'].includes(v.category || 'Stock');
   let pentagon = '';
   if (onSite && v.detail_url) {
-    pentagon = `<a class="vd-link" href="${v.detail_url}" target="_blank" rel="noopener">View on Pentagon ↗</a>`;
+    pentagon = `<a class="vd-link" href="${/^https:\/\/www\.pentagon-group\.co\.uk\//.test(v.detail_url) ? escHtml(v.detail_url) : 'https://www.pentagon-group.co.uk/used-cars-in-burton'}" target="_blank" rel="noopener">View on Pentagon ↗</a>`;
   } else {
     pentagon = `<a class="vd-link" href="https://www.pentagon-group.co.uk/used-cars-in-burton" target="_blank" rel="noopener">View on Pentagon ↗</a>`;
     if (['Sold','Delivered'].includes(v.category || '')) {
@@ -2668,6 +2730,12 @@ function openDetail(id) {
           <div class="vd-price">${fmtPrice(v.retail_price)}</div>
           ${statusPills(v)}
         </div>
+        ${(() => {
+          const d = daysUntilNextStep(v);
+          if (d == null) return '';
+          const when = d === 0 ? 'at the next sync' : d === 1 ? 'in 1 day' : `in ${d} days`;
+          return `<div class="vd-lifecycle">${v.category === 'Sold' ? 'Moves to Delivered ' + when : 'Removed from the list ' + when}</div>`;
+        })()}
         ${(v.previous_price != null && v.retail_price != null && Number(v.previous_price) > Number(v.retail_price))
           ? `<div class="price-move"><span class="was">${fmtPrice(v.previous_price)}</span><span class="drop">↓ reduced</span></div>` : ''}
         ${v.special_offer ? `<div class="vd-offer">${String(v.special_offer).replace(/</g,'&lt;')}</div>` : ''}
@@ -2691,10 +2759,10 @@ function openDetail(id) {
               const days = (() => { const n = daysInStock(v); return n == null ? '—' : (n === 1 ? '1 day' : n + ' days'); })();
               return `<div class="vd-readonly">
                 <div class="vd-ops-row"><label>Status</label><div class="vd-ro-value"><span class="status-chip ${cur}">${labels[cur]}</span></div></div>
-                ${who ? `<div class="vd-ops-row"><label>Who's on it</label><div class="vd-ro-value">${who.replace(/</g,'')}</div></div>` : ''}
-                ${soldBy ? `<div class="vd-ops-row"><label>Sold by</label><div class="vd-ro-value">${soldBy.replace(/</g,'')}</div></div>` : ''}
-                <div class="vd-ops-row"><label>Category / type</label><div class="vd-ro-value">${(v.category || 'Stock').replace(/</g,'')}</div></div>
-                <div class="vd-ops-row"><label>Prep status</label><div class="vd-ro-value">${prep || '—'}</div></div>
+                ${who ? `<div class="vd-ops-row"><label>Who's on it</label><div class="vd-ro-value">${escHtml(who)}</div></div>` : ''}
+                ${soldBy ? `<div class="vd-ops-row"><label>Sold by</label><div class="vd-ro-value">${escHtml(soldBy)}</div></div>` : ''}
+                <div class="vd-ops-row"><label>Category / type</label><div class="vd-ro-value">${escHtml(v.category || 'Stock')}</div></div>
+                <div class="vd-ops-row"><label>Prep status</label><div class="vd-ro-value">${escHtml(prep || '—')}</div></div>
                 <div class="vd-ops-row"><label>SPOTiCAR</label><div class="vd-ro-value">${isSpoticar(v) ? 'Yes — certified used' : 'No'}</div></div>
                 <div class="vd-ops-row"><label>Days tracked</label><div class="vd-ro-value">${days}</div></div>
               </div>`;
@@ -2753,7 +2821,7 @@ function openDetail(id) {
       </div>
       <div class="vd-right">
         <div class="vd-reg-row">
-          <span class="vd-reg">${reg || '—'}</span>
+          <span class="vd-reg">${escHtml(reg || '—')}</span>
           ${v.colour ? `<span class="vd-colour">${String(v.colour).replace(/</g,'&lt;')}</span>` : ''}
         </div>
         <div class="vd-section">
@@ -2763,17 +2831,17 @@ function openDetail(id) {
         <div class="vd-section">
           <h3 class="vd-section-title">Details</h3>
           <dl class="vd-dl">
-            <div><dt>Colour</dt><dd>${v.colour || '—'}</dd></div>
+            <div><dt>Colour</dt><dd>${escHtml(v.colour || '—')}</dd></div>
             <div class="vd-peg-field">
               <dt>PEG number</dt>
               <dd class="vd-peg-dd">
                 ${typeof isManager === 'function' && isManager()
                   ? `<input type="text" id="detailPeg" class="vd-peg-input" value="${String(v.dealer_peg || '').replace(/"/g,'&quot;')}" placeholder="Enter PEG…" inputmode="numeric" autocomplete="off">
                 <button type="button" class="btn btn-secondary btn-peg-save" onclick="savePegNumber()">Save</button>`
-                  : `<span class="vd-ro-value">${(v.dealer_peg || '—')}</span>`}
+                  : `<span class="vd-ro-value">${escHtml(v.dealer_peg || '—')}</span>`}
               </dd>
             </div>
-            <div><dt>Category</dt><dd>${v.category || 'Stock'}</dd></div>
+            <div><dt>Category</dt><dd>${escHtml(v.category || 'Stock')}</dd></div>
           </dl>
         </div>
         ${features}
@@ -2792,6 +2860,8 @@ function openDetail(id) {
         <button type="button" class="btn btn-secondary" onclick="printStockCard()">Print / Pentagon</button>
       </div>
     </div>`;
+  const rm = document.querySelector('#detailModal .btn-danger');
+  if (rm) rm.style.display = (['Sold', 'Delivered'].includes(v.category || '') || v.source === 'manual') ? '' : 'none';
   document.getElementById('detailModal').style.display = 'flex';
 }
 
@@ -2814,13 +2884,23 @@ async function addNote() {
   else setSyncStatus('Note shared with team', 'ok');
 }
 
-function deleteCurrent() {
+async function deleteCurrent() {
   if (!isManager()) { alert('Only managers can remove vehicles.'); return; }
-  if (!currentId || !confirm('Remove this vehicle from your list?')) return;
-  vehicles = vehicles.filter(v => v.id !== currentId);
+  const v = vehicles.find(x => x.id === currentId || x.registration === currentId);
+  if (!v) return;
+  const offSite = ['Sold', 'Delivered'].includes(v.category || '') || v.source === 'manual';
+  if (!offSite) {
+    alert('This car is still on the Pentagon website, so it can\'t be removed. It moves to Sold automatically when it comes off the site.');
+    return;
+  }
+  if (!confirm(`Remove ${v.registration} completely? It disappears for everyone.`)) return;
+  const r = await sharedSave({ registration: v.registration, removed: true });
+  if (!r.ok) { alert('Could not remove: ' + (r.error || 'save failed')); return; }
+  vehicles = vehicles.filter(x => x !== v);
   save();
   closeModal();
   renderList();
+  try { updateDashStrip(); } catch (_) {}
 }
 
 function printStockCard() {
@@ -2849,17 +2929,17 @@ function printStockCard() {
       dl{display:grid;grid-template-columns:1fr 1fr;gap:0.35rem 1rem;font-size:0.9rem}
       dt{color:#666} dd{font-weight:600;margin:0}
     </style></head><body>`);
-  w.document.write(`<h1>${(v.make||'')} ${(v.model||'')} · ${v.registration||''}</h1>`);
-  if (v.image_url) w.document.write(`<img src="${v.image_url}" alt="">`);
+  w.document.write(`<h1>${escHtml(v.make||'')} ${escHtml(v.model||'')} · ${escHtml(v.registration||'')}</h1>`);
+  if (v.image_url) w.document.write(`<img src="${escHtml(v.image_url)}" alt="">`);
   w.document.write(`<div class="price">${fmtPrice(v.retail_price)}</div>`);
   w.document.write(`<p>${formatSpec(v.derivative||'')}</p>`);
   w.document.write(`<dl>
-    <dt>Colour</dt><dd>${v.colour||'—'}</dd>
-    <dt>Year</dt><dd>${v.model_year||'—'}</dd>
-    <dt>Mileage</dt><dd>${v.mileage!=null?v.mileage.toLocaleString()+' mi':'—'}</dd>
-    <dt>Fuel</dt><dd>${v.fuel||'—'}</dd>
-    <dt>Transmission</dt><dd>${v.transmission||'—'}</dd>
-    <dt>Service</dt><dd>${v.service_history||'—'}</dd>
+    <dt>Colour</dt><dd>${escHtml(v.colour||'—')}</dd>
+    <dt>Year</dt><dd>${escHtml(v.model_year||'—')}</dd>
+    <dt>Mileage</dt><dd>${v.mileage!=null?Number(v.mileage).toLocaleString()+' mi':'—'}</dd>
+    <dt>Fuel</dt><dd>${escHtml(v.fuel||'—')}</dd>
+    <dt>Transmission</dt><dd>${escHtml(v.transmission||'—')}</dd>
+    <dt>Service</dt><dd>${escHtml(v.service_history||'—')}</dd>
   </dl>`);
   w.document.write('</body></html>');
   w.document.close();
@@ -2898,12 +2978,17 @@ function closeForm() { document.getElementById('formModal').style.display = 'non
 
 function saveVehicle(e) {
   e.preventDefault();
-  const id = document.getElementById('f_id').value || uid();
+  const regIn = document.getElementById('f_registration').value.replace(/\s+/g, '').toUpperCase();
+  const id = document.getElementById('f_id').value || regIn;
   const existing = vehicles.find(v => v.id === id);
+  if (!existing && vehicles.some(v => v.registration === regIn)) {
+    alert(regIn + ' is already in the list — open it and use Edit instead.');
+    return;
+  }
   const flags = [...document.querySelectorAll('#statusFlags input:checked')].map(c => c.value);
   const data = {
     id,
-    registration: document.getElementById('f_registration').value.trim().toUpperCase(),
+    registration: existing ? existing.registration : regIn,
     make: document.getElementById('f_make').value.trim(),
     model: document.getElementById('f_model').value.trim(),
     derivative: document.getElementById('f_derivative').value.trim(),
@@ -2935,7 +3020,7 @@ function saveVehicle(e) {
   save();
   closeForm();
   renderList();
-  sharedSave({
+  const shared = {
     registration: data.registration,
     service_history: data.service_history,
     service_history_notes: data.service_history_notes,
@@ -2943,9 +3028,16 @@ function saveVehicle(e) {
     special_offer: data.special_offer,
     category: data.category,
     notes: data.notes,
-  }).then(r => {
+  };
+  if (data.source === 'manual') {
+    // Cars added by hand are stored for the whole team (website cars keep their scraped details)
+    shared.manual_vehicle = {};
+    MANUAL_VEHICLE_FIELDS.forEach(k => { shared.manual_vehicle[k] = data[k]; });
+    shared.removed = false;
+  }
+  sharedSave(shared).then(r => {
     if (r.ok) setSyncStatus('Changes shared with team', 'ok');
-    else console.warn('Shared save', r.error);
+    else alert('Saved on this device only — shared save failed: ' + (r.error || ''));
   });
 }
 
@@ -3024,6 +3116,7 @@ async function saveSalesDesk() {
     spoticar: isSpoticar(v),
   };
   if (v.sold_date) payload.sold_date = v.sold_date;
+  payload.delivered_date = v.delivered_date || '';
   const r = await sharedSave(payload);
   if (!r.ok) alert('Saved on this device only — shared save failed: ' + (r.error || ''));
   else {
@@ -3062,6 +3155,7 @@ function applyDeskStatus(v, status, opts) {
   const todayGB = new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/London' });
 
   v.prep_status = prep;
+  if (status !== 'delivered') delete v.delivered_date;
 
   if (status === 'reserved') {
     if (category === 'Sold' || category === 'Delivered') category = 'Stock';
@@ -3081,6 +3175,7 @@ function applyDeskStatus(v, status, opts) {
     v.category = 'Delivered';
     v.sold_by = soldBy;
     v.sold_date = v.sold_date || today;
+    v.delivered_date = v.delivered_date || today;
     v.reserved_by = '';
     v.reserved_at = '';
     v.status_flags = (v.status_flags || []).filter(f => f !== 'Reserved');
@@ -3139,6 +3234,7 @@ async function quickStatus(status) {
     status_flags: v.status_flags || [],
   };
   if (v.sold_date) payload.sold_date = v.sold_date;
+  payload.delivered_date = v.delivered_date || '';
   const r = await sharedSave(payload);
   if (!r.ok) alert('Saved on this device only — shared save failed: ' + (r.error || ''));
   openDetail(currentId);
@@ -3254,10 +3350,14 @@ async function sharedSave(payload) {
   try {
     const res = await fetch('/api/save-override', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      handleAuthExpired();
+      return { ok: false, error: 'Your sign-in expired — sign in and try again' };
+    }
     if (!res.ok) {
       console.warn('Shared save failed', data);
       return { ok: false, error: data.error || res.statusText };
@@ -3282,6 +3382,7 @@ async function loadFromVehiclesJson() {
     (vehicles || []).forEach(v => {
       if (v && v.registration) prevByReg[v.registration] = v;
     });
+    await loadRemovedRegistry();
     let imgMap = {};
     try {
       const ir = await fetch('./images_map.json?t=' + Date.now(), { cache: 'no-store' });
@@ -3311,20 +3412,21 @@ async function loadFromVehiclesJson() {
       } else if (o.category === 'Sold' || o.category === 'Delivered') {
         v.category = o.category;
         if (o.sold_date) v.sold_date = o.sold_date;
-      if (o.spoticar != null) v.spoticar = o.spoticar;
-      if (o.spoticar === true || (Array.isArray(o.status_flags) && o.status_flags.some(f => /spoticar/i.test(String(f))))) {
-        v.spoticar = true;
-        if (!isSpoticar(v)) applySpoticarFlag(v, true);
-      }
       } else if (o.category) {
         v.category = o.category;
       } else if (prev.category && ['Demonstrators','Pre-reg','Commercials','Arriving Soon','New'].includes(prev.category) && v.category === 'Stock') {
         v.category = prev.category;
       }
+      if (o.spoticar != null) v.spoticar = o.spoticar;
+      if (o.spoticar === true || (Array.isArray(o.status_flags) && o.status_flags.some(f => /spoticar/i.test(String(f))))) {
+        v.spoticar = true;
+        if (!isSpoticar(v)) applySpoticarFlag(v, true);
+      }
       if (prev.bring_into_stock_date && !v.bring_into_stock_date) v.bring_into_stock_date = prev.bring_into_stock_date;
       if (!v.image_url && imgMap[v.registration]) v.image_url = imgMap[v.registration];
       return v;
     });
+    applyOverridesToVehicles(overrides, { quiet: true });
     localStorage.setItem('dealerStock', JSON.stringify(vehicles));
     localStorage.setItem('dealerStockVersion', IMPORT_VERSION);
     setSyncStatus(vehicles.length + ' cars · synced ' + new Date().toLocaleString('en-GB', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}), 'ok');
@@ -3336,14 +3438,78 @@ async function loadFromVehiclesJson() {
 }
 
 
-// Live team sync: pull shared notes/edits often; full stock less often
-const AUTO_OVERRIDES_MS = 20000;
-const AUTO_STOCK_MS = 180000;
+// Background refresh: stock + shared team edits every 5 minutes (and when the tab is reopened)
+const AUTO_REFRESH_MS = 5 * 60 * 1000;
+let lastAutoRefresh = Date.now();
 let autoRefreshTimer = null;
 
-function applyOverridesToVehicles(overrides) {
+/* —— Sold → Delivered → removed (same rules as the server sync) ——
+   Sold 7 days → Delivered; Delivered 7 days → removed. Managers can remove Sold/Delivered cars. */
+const LIFECYCLE_DAYS = 7;
+const LIFECYCLE_START = '2026-12-21'; // must match api/sync-stock.js
+let removedRegistry = {};
+const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+function isoToday() { return new Date().toISOString().slice(0, 10); }
+function addDaysIso(iso, n) {
+  const t = Date.parse(iso + 'T00:00:00Z');
+  return isNaN(t) ? '' : new Date(t + n * 86400000).toISOString().slice(0, 10);
+}
+async function loadRemovedRegistry() {
+  try {
+    const r = await fetch('./removed.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); if (d && typeof d === 'object') removedRegistry = d; }
+  } catch (_) {}
+}
+function applyLifecycle(overrides) {
+  const today = isoToday();
+  let changed = false;
+  const keep = [];
+  for (const v of vehicles) {
+    const o = (overrides && (overrides[v.registration] || overrides[v.id])) || {};
+    const offSite = ['Sold', 'Delivered'].includes(v.category) || v.source === 'manual';
+    if (offSite && o.removed_at && (!v.last_seen || String(o.removed_at).slice(0, 10) >= v.last_seen)) { changed = true; continue; }
+    if (v.category === 'Sold' && isIsoDate(v.sold_date)) {
+      const due = addDaysIso(v.sold_date, LIFECYCLE_DAYS);
+      if (due && due <= today) {
+        v.category = 'Delivered';
+        v.delivered_date = isIsoDate(v.delivered_date) ? v.delivered_date : (due < LIFECYCLE_START ? LIFECYCLE_START : due);
+        changed = true;
+      }
+    }
+    if (v.category === 'Delivered' && isIsoDate(v.delivered_date)) {
+      const gone = addDaysIso(v.delivered_date, LIFECYCLE_DAYS);
+      if (gone && gone <= today) { changed = true; continue; }
+    }
+    keep.push(v);
+  }
+  if (changed) vehicles = keep;
+  return changed;
+}
+function daysUntilNextStep(v) {
+  const today = isoToday();
+  let due = '';
+  if (v.category === 'Sold' && isIsoDate(v.sold_date)) due = addDaysIso(v.sold_date, LIFECYCLE_DAYS);
+  else if (v.category === 'Delivered' && isIsoDate(v.delivered_date)) due = addDaysIso(v.delivered_date, LIFECYCLE_DAYS);
+  if (!due) return null;
+  return Math.max(0, Math.round((Date.parse(due) - Date.parse(today)) / 86400000));
+}
+const MANUAL_VEHICLE_FIELDS = ['make','model','derivative','mileage','model_year','doors','transmission','fuel','body_type','colour','image_url','retail_price','bring_into_stock_date'];
+
+function applyOverridesToVehicles(overrides, opts) {
+  opts = opts || {};
   if (!overrides || typeof overrides !== 'object') return false;
   let changed = false;
+  // Cars added by hand that the sync hasn't picked up yet
+  const have = new Set(vehicles.map(v => v.registration));
+  for (const [reg, o] of Object.entries(overrides)) {
+    if (!o || !o.manual_vehicle || o.removed_at || have.has(reg)) continue;
+    const r = removedRegistry[reg];
+    if (r && !(o.updatedAt && o.updatedAt > r.removed)) continue;
+    vehicles.push(Object.assign({ id: reg, registration: reg, source: 'manual', category: o.category || 'Stock',
+      notes: [], status_flags: [], bring_into_stock_date: isoToday() }, o.manual_vehicle));
+    have.add(reg);
+    changed = true;
+  }
   vehicles.forEach(v => {
     const o = overrides[v.registration] || overrides[v.id];
     if (!o) return;
@@ -3377,10 +3543,12 @@ function applyOverridesToVehicles(overrides) {
     if (o.sold_date != null && o.sold_date !== v.sold_date) {
       v.sold_date = o.sold_date; changed = true;
     }
-    if (o.category != null && o.category !== v.category) {
+    if (o.category && o.category !== v.category) {
       // Never pull a server-Sold car back to Stock via stale override
       if ((v.category === 'Sold' || v.category === 'Delivered') && o.category !== 'Sold' && o.category !== 'Delivered') {
         /* keep sold */
+      } else if (v.category === 'Delivered' && o.category === 'Sold') {
+        /* moved on to Delivered automatically */
       } else {
         v.category = o.category; changed = true;
       }
@@ -3391,11 +3559,23 @@ function applyOverridesToVehicles(overrides) {
     if (o.special_offer != null && o.special_offer !== v.special_offer) {
       v.special_offer = o.special_offer; changed = true;
     }
-    if (o.category && o.category !== v.category) {
-      v.category = o.category; changed = true;
+    if (isIsoDate(o.delivered_date) && o.delivered_date !== v.delivered_date) {
+      v.delivered_date = o.delivered_date; changed = true;
+    }
+    if (v.source === 'manual' && o.manual_vehicle) {
+      for (const k of MANUAL_VEHICLE_FIELDS) {
+        if (o.manual_vehicle[k] !== undefined && o.manual_vehicle[k] !== v[k]) { v[k] = o.manual_vehicle[k]; changed = true; }
+      }
+    }
+    if (Array.isArray(o.key_features) && JSON.stringify(o.key_features) !== JSON.stringify(v.key_features || [])) {
+      v.key_features = o.key_features.slice(); changed = true;
+    }
+    if (o.spoticar != null && !!o.spoticar !== !!v.spoticar) {
+      v.spoticar = !!o.spoticar; changed = true;
     }
   });
-  if (changed) {
+  if (applyLifecycle(overrides)) changed = true;
+  if (changed && !opts.quiet) {
     save();
     if (currentId) {
       const still = vehicles.find(x => x.id === currentId);
@@ -3404,24 +3584,6 @@ function applyOverridesToVehicles(overrides) {
     renderList();
   }
   return changed;
-}
-
-async function pollOverrides() {
-  if (!location.protocol.startsWith('http')) return;
-  try {
-    // Prefer API (reads GitHub live — no Vercel CDN wait)
-    let overrides = null;
-    try {
-      const res = await fetch('/api/save-override?t=' + Date.now(), { cache: 'no-store' });
-      if (res.ok) overrides = await res.json();
-    } catch (_) {}
-    if (!overrides) {
-      const res = await fetch('./overrides.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) return;
-      overrides = await res.json();
-    }
-    applyOverridesToVehicles(overrides);
-  } catch (_) {}
 }
 
 async function pollStockQuiet() {
@@ -3443,6 +3605,8 @@ async function pollStockQuiet() {
         if (or.ok) overrides = await or.json();
       }
     } catch (_) {}
+    await loadRemovedRegistry();
+    const before = JSON.stringify(vehicles);
     const oldRegs = new Set(vehicles.map(v => v.registration));
     const newRegs = new Set(list.map(v => v.registration));
     const changed = oldRegs.size !== newRegs.size || [...newRegs].some(r => !oldRegs.has(r));
@@ -3462,34 +3626,49 @@ async function pollStockQuiet() {
       if (v.previous_price == null && prev.previous_price != null) v.previous_price = prev.previous_price;
       if (o.sold_date) v.sold_date = o.sold_date;
       else if (prev.sold_date) v.sold_date = prev.sold_date;
-      if (o.category) v.category = o.category;
-      else if (prev.category && prev.category !== 'Stock') v.category = prev.category;
+      if (v.category === 'Sold' || v.category === 'Delivered') {
+        if (o.category === 'Delivered') v.category = 'Delivered';
+      } else if (o.category) {
+        v.category = o.category;
+      } else if (prev.category && ['Demonstrators','Pre-reg','Commercials','Arriving Soon','New'].includes(prev.category) && v.category === 'Stock') {
+        v.category = prev.category;
+      }
       if (prev.bring_into_stock_date) v.bring_into_stock_date = prev.bring_into_stock_date;
       return v;
     });
+    applyOverridesToVehicles(overrides, { quiet: true });
     save();
-    if (changed) {
-      setSyncStatus(vehicles.length + ' cars · auto-updated ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}), 'ok');
+    if (changed || JSON.stringify(vehicles) !== before) {
+      setSyncStatus(vehicles.length + ' cars · updated ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}), 'ok');
       renderList();
+      try { updateDashStrip(); } catch (_) {}
     }
   } catch (_) {}
 }
 
+async function autoRefreshNow() {
+  lastAutoRefresh = Date.now();
+  await pollStockQuiet();
+}
+
 function startAutoRefresh() {
   if (autoRefreshTimer) return;
-  setInterval(pollOverrides, AUTO_OVERRIDES_MS);
-  setInterval(pollStockQuiet, AUTO_STOCK_MS);
-  // first overrides poll after short delay
-  setTimeout(pollOverrides, 8000);
+  autoRefreshTimer = setInterval(() => {
+    if (document.visibilityState === 'hidden') return; // no checks from background tabs
+    autoRefreshNow();
+  }, AUTO_REFRESH_MS);
+  // Coming back to the tab after a while: catch up straight away
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastAutoRefresh >= AUTO_REFRESH_MS) autoRefreshNow();
+  });
 }
 
 (async function init() {
-  if (await loadFromVehiclesJson()) { startAutoRefresh(); startReliableSync(); renderList(); try { updateDashStrip(); } catch(_){} return; }
+  if (await loadFromVehiclesJson()) { startAutoRefresh(); renderList(); try { updateDashStrip(); } catch(_){} return; }
   if (!vehicles.length) vehicles = IMPORTED_STOCK;
   setSyncStatus(vehicles.length ? vehicles.length + ' cars · local' : 'No data', '');
   updateImagesToggleBtn();
   startAutoRefresh();
-  startReliableSync();
   renderList();
 })();
 
@@ -3567,8 +3746,39 @@ async function initAuthGate() {
   }
 }
 
+/* —— Layout helpers —— */
+function syncNavHeight() {
+  const nav = document.querySelector('.top-nav');
+  if (nav) document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px');
+}
+
+function toggleFilters(force) {
+  const open = typeof force === 'boolean' ? force : !document.body.classList.contains('filters-open');
+  document.body.classList.toggle('filters-open', open);
+  const btn = document.getElementById('filtersToggle');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  updateFiltersBadge();
+}
+
+function updateFiltersBadge() {
+  const btn = document.getElementById('filtersToggle');
+  if (!btn) return;
+  const val = id => ((document.getElementById(id) || {}).value || '');
+  const n = [val('filterFuel'), val('filterMinPrice'), val('filterMaxPrice')].filter(Boolean).length
+    + (val('sortBy') && val('sortBy') !== 'default' ? 1 : 0);
+  btn.textContent = n ? `Filters (${n})` : 'Filters';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initAuthGate();
+  const brand = document.querySelector('.brand-logo');
+  const loginLogo = document.getElementById('loginLogo');
+  if (brand && loginLogo) { loginLogo.src = brand.src; loginLogo.hidden = false; }
+  syncNavHeight();
+  window.addEventListener('resize', syncNavHeight);
+  const fb = document.getElementById('filtersBar');
+  if (fb) fb.addEventListener('change', updateFiltersBadge);
+  updateFiltersBadge();
 });
 
 </script>

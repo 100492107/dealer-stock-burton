@@ -3,7 +3,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/(vehicles|images_map|overrides|sold_cars).json",
+      "source": "/(vehicles|images_map|overrides|sold_cars|removed).json",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]

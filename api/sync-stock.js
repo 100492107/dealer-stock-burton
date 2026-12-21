@@ -405,6 +405,61 @@ function authorise(req) {
   return null;
 }
 
+/* A car's id can change between syncs (temporary NEW<id> → photo stock number → real reg).
+   Link the old row to the new id by Pentagon listing id, so the old id is never marked Sold
+   and its notes, peg, history and manager settings move with the car. */
+function idRank(reg) {
+  if (isValidUkReg(reg)) return 3;
+  if (/^NEW\d+$/.test(reg)) return 1;
+  return 2; // stock number from the photo
+}
+function relinkListings(live, previous, archivedSold, prevByReg, overrides, removedReg, relinked) {
+  let touched = false;
+  const liveRegs = new Set(live.map(v => v.registration));
+  const bySource = {};
+  const seen = new Set();
+  for (const v of previous.concat(archivedSold)) {
+    if (!v || !v.registration || v.source_id == null || v.source === 'manual' || seen.has(v.registration)) continue;
+    seen.add(v.registration);
+    (bySource[String(v.source_id)] = bySource[String(v.source_id)] || []).push(v);
+  }
+  const sameCar = (a, b) => (a.make || '').toLowerCase() === (b.make || '').toLowerCase();
+  const dropReg = (reg) => {
+    delete prevByReg[reg];
+    for (let i = archivedSold.length - 1; i >= 0; i--) if (archivedSold[i] && archivedSold[i].registration === reg) archivedSold.splice(i, 1);
+    for (let i = previous.length - 1; i >= 0; i--) if (previous[i] && previous[i].registration === reg) previous.splice(i, 1);
+  };
+  for (const v of live) {
+    const olds = (bySource[String(v.source_id)] || []).filter(o => o.registration !== v.registration && !liveRegs.has(o.registration) && sameCar(o, v));
+    if (!olds.length) continue;
+    // Prefer the row that was on the website most recently
+    olds.sort((a, b) => (['Sold', 'Delivered'].includes(a.category) ? 1 : 0) - (['Sold', 'Delivered'].includes(b.category) ? 1 : 0));
+    const old = olds[0];
+    const oldReg = old.registration;
+    let keep = v.registration;
+    if (!prevByReg[v.registration] && idRank(oldReg) > idRank(v.registration)) keep = oldReg;
+    if (keep === oldReg) {
+      // Keep the existing id; the other old ids for this listing are duplicates
+      v.registration = v.id = oldReg;
+      liveRegs.add(oldReg);
+      for (const o of olds.slice(1)) { dropReg(o.registration); relinked.push({ from: o.registration, to: oldReg }); }
+      continue;
+    }
+    const carry = prevByReg[v.registration] || Object.assign({}, prevByReg[oldReg] || old, { registration: v.registration, id: v.registration });
+    for (const o of olds) {
+      dropReg(o.registration);
+      relinked.push({ from: o.registration, to: v.registration });
+      if (overrides[o.registration]) {
+        if (!overrides[v.registration]) overrides[v.registration] = overrides[o.registration];
+        delete overrides[o.registration];
+        touched = true;
+      }
+      delete removedReg[o.registration];
+    }
+    prevByReg[v.registration] = carry;
+  }
+  return touched;
+}
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -463,6 +518,13 @@ module.exports = async function handler(req, res) {
     }
     // Listings we couldn't read a reg from: don't mark anything sold this run (the missing car may be one of them).
     const skippedListings = stats.reduce((n, st) => n + st.skipped, 0);
+
+    // —— Same car, new id ——
+    // New cars have no reg on Pentagon, so their id comes from the photo's stock number, or NEW<listing id>
+    // until a photo appears. A car can also gain a proper reg later. Match on Pentagon's listing id so the
+    // old id is carried over to the new one instead of being marked Sold.
+    const relinked = [];
+    const overridesTouched = relinkListings(liveRaw, previous, archivedSold, prevByReg, overrides, removedReg, relinked);
 
     const enrich = await enrichNewFeatures(liveRaw, prevByReg, 14000, false);
     const live = enrich.list;
@@ -594,6 +656,7 @@ module.exports = async function handler(req, res) {
       'sold_cars.json': [JSON.stringify(soldRows), soldFile.text],
       'images_map.json': [JSON.stringify(imgs), imgFile.text],
     };
+    if (overridesTouched) out['overrides.json'] = [JSON.stringify(overrides, null, 2), ovFile.text];
     // Keep the removed registry for a year
     const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString();
     for (const [reg, r] of Object.entries(removedReg)) if (!r || !r.removed || r.removed < yearAgo) delete removedReg[reg];
@@ -621,6 +684,7 @@ module.exports = async function handler(req, res) {
       featuresScraped: enrich.scrapedNew, featuresEmpty: enrich.remainingEmpty,
       scrapeErrors: scrapeErrors.length ? scrapeErrors : undefined,
       autoDelivered, removed: removedCount, removedRegs,
+      relinked: relinked.length ? relinked : undefined,
       heldBack: heldBack || undefined, skippedListings: skippedListings || undefined, forced: force || undefined,
       stats, committed, filesChanged: Object.keys(changed), via: who.via,
       ms: Date.now() - started, at: new Date().toISOString(),

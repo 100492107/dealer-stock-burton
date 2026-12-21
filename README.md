@@ -27,6 +27,8 @@ A sync is **skipped, with nothing changed** if:
 
 A manager can choose "Sync anyway" for the last two, for example after a genuine big stock change. If a listing can't be read properly (no registration found), no cars are marked Sold on that run. The next sync tries again.
 
+**Cars whose id changes.** New cars have no registration on Pentagon. Until a photo appears they're stored as `NEW<listing id>`; after that, as the stock number in the photo link. A car can also get a new registration (e.g. a private plate). The sync matches on Pentagon's listing id, so the car keeps its notes, peg and history under the new id and the old id is never marked Sold. A temporary `NEW…` id never replaces a better one.
+
 ## Sync schedule
 Vercel runs the sync at **09:00 and 18:00 UTC** every day (`crons` in `vercel.json`). Vercel schedules are always UTC, so these times don't move with British Summer Time; in summer that's 10:00 and 19:00 UK time. Browsers never trigger a sync themselves. A signed-in manager can also press **Sync stock** at any time.
 

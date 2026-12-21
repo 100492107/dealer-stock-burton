@@ -305,7 +305,10 @@
     "special_offer": "",
     "category": "Sold",
     "notes": [],
-    "updatedAt": "2026-12-20T12:33:09.332Z"
+    "updatedAt": "2026-12-21T07:59:13.738Z",
+    "sold_date": "2026-12-21",
+    "reserved_by": "",
+    "reserved_at": ""
   },
   "FP76GWM": {
     "service_history": "",

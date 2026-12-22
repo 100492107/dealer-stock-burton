@@ -648,6 +648,7 @@ body.list-view-mode .filters-bar .filter-toggle:first-child { /* photos still ok
 .vd-metrics {
   display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.85rem 0 1rem;
 }
+.vd-metric-wide { grid-column: 1 / -1; }
 .vd-metric {
   background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px;
   padding: 0.65rem 0.75rem;
@@ -1784,7 +1785,10 @@ body, button, input, select, textarea {
                 <select id="f_body_type"><option value="">–</option><option>Hatchback</option><option>Saloon</option><option>Estate</option><option>SUV</option><option>Coupe</option><option>MPV</option><option>Van</option></select>
               </div>
             </div>
-            <div class="form-row"><label>Colour</label><input id="f_colour"></div>
+            <div class="form-row two">
+              <div><label>Colour</label><input id="f_colour"></div>
+              <div><label>Number of owners</label><input type="number" id="f_owners" min="0" max="20" step="1" inputmode="numeric"></div>
+            </div>
             <div class="form-row"><label>Image URL</label><input id="f_image_url" placeholder="https://…"></div>
           </div>
           <div>
@@ -2151,6 +2155,11 @@ function daysBadge(v) {
   const hot = n >= 60 ? ' hot' : '';
   return `<span class="card-days${hot}">${n}d</span>`;
 }
+function ownersText(v) {
+  const n = v.owners;
+  if (n == null || n === '' || isNaN(Number(n))) return '';
+  return Number(n) === 1 ? '1 owner' : Number(n) + ' owners';
+}
 function priceBlock(v) {
   const cur = v.retail_price;
   const prev = v.previous_price;
@@ -2505,7 +2514,7 @@ function cardHtml(v) {
         <span class="reg">${escHtml(v.registration || '')}</span>
         ${peg ? `<span class="card-peg">PEG ${escHtml(peg)}</span>` : ''}
       </div>
-      <div class="meta">${year} · ${miles}${fuelTx ? ' · ' + escHtml(fuelTx) : ''}</div>
+      <div class="meta">${year} · ${miles}${fuelTx ? ' · ' + escHtml(fuelTx) : ''}${ownersText(v) ? ' · ' + ownersText(v) : ''}</div>
       <div class="card-row">
         <span class="colour">${escHtml(v.colour || '')}</span>
         <span class="card-tags">${isSpoticar(v) ? '<span class="badge-spoticar">SPOTiCAR</span>' : ''}${daysBadge(v)}${catBadge(v)}</span>
@@ -2547,7 +2556,7 @@ function listTableHtml(list) {
   list.forEach(v => {
     const make = (v.make || '').toUpperCase();
     if (make !== lastMake) {
-      rows += '<tr class="list-brand"><td colspan="5">' + esc(make) + '</td></tr>';
+      rows += '<tr class="list-brand"><td colspan="6">' + esc(make) + '</td></tr>';
       lastMake = make;
     }
     const model = cleanModelDisplay(v.make, v.model);
@@ -2558,6 +2567,7 @@ function listTableHtml(list) {
       + '<td class="list-name">' + name + '</td>'
       + '<td class="list-year">' + esc(v.model_year || '') + '</td>'
       + '<td class="list-miles">' + (v.mileage != null ? Number(v.mileage).toLocaleString('en-GB') : '—') + '</td>'
+      + '<td class="list-owners">' + (v.owners != null && v.owners !== '' ? esc(v.owners) : '—') + '</td>'
       + '<td class="list-price">' + fmt(v.retail_price) + vatTag(v, v.retail_price) + '</td>'
       + '</tr>';
   });
@@ -2569,7 +2579,7 @@ function listTableHtml(list) {
     + '<button type="button" class="btn btn-secondary" onclick="toggleListView()">← Cards view</button>'
     + '</div>'
     + '<table class="stock-list-table">'
-    + '<thead><tr><th>Reg</th><th>Vehicle</th><th>Year</th><th>Mileage</th><th>Price</th></tr></thead>'
+    + '<thead><tr><th>Reg</th><th>Vehicle</th><th>Year</th><th>Mileage</th><th>Owners</th><th>Price</th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table></div>';
 }
 
@@ -2719,6 +2729,7 @@ function openDetail(id) {
       <div class="vd-metric"><span class="vd-metric-label">Mileage</span><span class="vd-metric-value">${miles}</span></div>
       <div class="vd-metric"><span class="vd-metric-label">Fuel</span><span class="vd-metric-value">${escHtml(v.fuel || '—')}</span></div>
       <div class="vd-metric"><span class="vd-metric-label">Gearbox</span><span class="vd-metric-value">${escHtml(v.transmission || '—')}</span></div>
+      <div class="vd-metric vd-metric-wide"><span class="vd-metric-label">Owners</span><span class="vd-metric-value">${v.owners != null && v.owners !== '' ? escHtml(v.owners) : '—'}</span></div>
     </div>`;
 
   const features = (v.key_features && v.key_features.length)
@@ -3001,7 +3012,7 @@ function openForm(v) {
   if (!isManager()) { alert('Only managers can add or fully edit vehicles.'); return; }
   document.getElementById('formTitle').textContent = v ? 'Edit Vehicle' : 'Add Vehicle';
   document.getElementById('f_id').value = v ? v.id : '';
-  const fields = ['registration','make','model','derivative','mileage','model_year','doors','transmission','fuel','body_type','colour','image_url','retail_price','bring_into_stock_date','category','service_history','service_history_notes','special_offer'];
+  const fields = ['registration','make','model','derivative','mileage','model_year','doors','transmission','fuel','body_type','colour','owners','image_url','retail_price','bring_into_stock_date','category','service_history','service_history_notes','special_offer'];
   fields.forEach(f => {
     const el = document.getElementById('f_' + f);
     if (!el) return;
@@ -3057,6 +3068,7 @@ function saveVehicle(e) {
     service_history: document.getElementById('f_service_history').value,
     service_history_notes: document.getElementById('f_service_history_notes').value.trim(),
     special_offer: document.getElementById('f_special_offer').value.trim(),
+    owners: (() => { const t = document.getElementById('f_owners').value.trim(); return t === '' ? null : Math.max(0, Math.min(20, Math.round(Number(t)))); })(),
     status_flags: flags,
     notes: existing ? (existing.notes || []) : [],
     source: existing ? existing.source : 'manual',
@@ -3091,6 +3103,7 @@ function saveVehicle(e) {
   }
   if (existing) {
     Object.assign(existing, data);
+    if (data.owners == null) delete existing.owners;
     if (data.sold_date === '') delete existing.sold_date;
     if (data.delivered_date === '') delete existing.delivered_date;
     if (fromSite) {
@@ -3110,6 +3123,7 @@ function saveVehicle(e) {
     service_history_notes: data.service_history_notes,
     status_flags: data.status_flags,
     special_offer: data.special_offer,
+    owners: data.owners,
     category: data.category,
     notes: data.notes,
   };
@@ -3367,7 +3381,7 @@ function normSearch(s) { return String(s == null ? '' : s).toLowerCase(); }
 function searchHaystack(v) {
   return [v.registration, v.make, v.model, v.derivative, v.colour, v.dealer_peg, v.peg_number, v.fuel, v.transmission,
     v.model_year, v.body_type, v.category, v.prep_status, v.service_history, v.special_offer, v.reserved_by,
-    isSpoticar(v) ? 'spoticar' : '', ...(v.status_flags || [])].map(normSearch).join(' ');
+    isSpoticar(v) ? 'spoticar' : '', ownersText(v), ...(v.status_flags || [])].map(normSearch).join(' ');
 }
 // Every word must appear somewhere (any order). A reg matches with or without spaces.
 function matchesSearch(v, q) {
@@ -3421,7 +3435,7 @@ function getVisibleList() {
 
 function exportCsv() {
   const rows = getVisibleList();
-  const cols = ['registration','make','model','derivative','model_year','mileage','fuel','transmission','colour','retail_price','previous_price','dealer_peg','prep_status','reserved_by','reserved_at','sold_by','sold_date','category','service_history','bring_into_stock_date','days_in_stock'];
+  const cols = ['registration','make','model','derivative','model_year','mileage','fuel','transmission','colour','retail_price','previous_price','dealer_peg','prep_status','reserved_by','reserved_at','sold_by','sold_date','category','service_history','owners','bring_into_stock_date','days_in_stock'];
   const esc = (x) => {
     const s = x == null ? '' : String(x);
     if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
@@ -3636,6 +3650,9 @@ function applyOverridesToVehicles(overrides, opts) {
   vehicles.forEach(v => {
     const o = overrides[v.registration] || overrides[v.id];
     if (applySiteEdits(v, o)) changed = true;
+    const own = o && o.owners != null && o.owners !== '' ? Number(o.owners) : null;
+    if (own != null && v.owners !== own) { v.owners = own; changed = true; }
+    else if (own == null && v.owners != null) { delete v.owners; changed = true; }
     if (!o) return;
     if (o.notes != null && JSON.stringify(o.notes) !== JSON.stringify(v.notes || [])) {
       v.notes = o.notes; changed = true;

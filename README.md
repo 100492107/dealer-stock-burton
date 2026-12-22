@@ -22,6 +22,8 @@ Shared stock list for **Pentagon Burton Upon Trent**, synced from the public web
 ## Managers changing website details
 In **Edit vehicle**, a manager can change a website car's price, specification, mileage, year, gearbox, fuel, colour and "In stock since" date. The change is shared with everyone (`site_edits` in `overrides.json`, which stores the manager's value plus the website value at the time). It shows until Pentagon changes that same detail; then the website's value is used again. A lower manager price shows the website price as the WAS price. Setting a field back to the website value removes the edit. Registration, make, model, doors, body and photo always come from the website.
 
+**Number of owners** is set by a manager in Edit vehicle (a whole number, 0–20) and shows on the card, the details screen and list view. Blank until a manager fills it in.
+
 **Offers & benefits** is a free-text field in Edit vehicle. Leave it blank if the car has none.
 
 ## Sync safety checks

@@ -1,5 +1,5 @@
 /**
- * Shared team edits — notes, service history, flags, PEG, reserved, prep, sold by, SPOTiCAR, features.
+ * Shared team edits — notes, service history, owners, flags, PEG, reserved, prep, sold by, SPOTiCAR, features.
  *
  * GET  → current overrides.json (read-only).
  * POST → save edits for one registration. Signed-in managers only
@@ -75,6 +75,13 @@ function buildPatch(body, user) {
   if (body.sold_by !== undefined) p.sold_by = str(body.sold_by, MAX_SHORT);
   if (body.sold_date !== undefined) p.sold_date = body.sold_date ? str(body.sold_date, MAX_SHORT) : undefined;
   if (body.site_edits !== undefined) p.site_edits = cleanSiteEdits(body.site_edits);
+  // Number of owners: a whole number 0–20; blank clears it
+  if (body.owners !== undefined) {
+    const n = num(body.owners);
+    if (n == null) p.owners = undefined;
+    else if (!Number.isInteger(n) || n < 0 || n > 20) throw { status: 400, message: 'Number of owners must be a whole number from 0 to 20' };
+    else p.owners = n;
+  }
   // Delivered date: a valid YYYY-MM-DD sets it, anything else clears it
   if (body.delivered_date !== undefined) p.delivered_date = isIsoDate(body.delivered_date) ? body.delivered_date : undefined;
   // Remove a car completely (Sold / Delivered / added by hand); removed:false undoes it
